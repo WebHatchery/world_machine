@@ -8,6 +8,7 @@ mod game;
 mod machine;
 mod state;
 mod ui;
+mod world;
 
 use game::Game;
 
@@ -26,6 +27,7 @@ async fn main() {
 
     if let Some(configs) = capture::CaptureConfig::all_from_env("THE_WORLD_MACHINE") {
         for config in configs {
+            game.begin_capture_scene(&config.scene);
             capture::run_capture_once(&config, |dt| {
                 game.update(dt);
                 game.draw();

@@ -11,7 +11,14 @@
     ./scripts/capture_ui.ps1 -Frames 60 -SkipBuild
 #>
 param(
-    [string[]]$Scenes = @("gameplay"),
+    [string[]]$Scenes = @(
+        "opening",
+        "before_first_repair",
+        "after_first_activation",
+        "village_consequence",
+        "waterworks_arrival",
+        "after_waterworks_activation"
+    ),
     [int]$Frames = 150,
     [string]$OutputDir = "docs\verification",
     [switch]$SkipBuild

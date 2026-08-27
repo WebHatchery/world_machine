@@ -1,63 +1,238 @@
 use super::*;
+use crate::data::GameData;
+use crate::machine::{ComponentStatus, RepairState, ResourceKind};
+use crate::world::{ExitId, PlayerPosition, SceneId};
 
-#[test]
-fn a_new_session_starts_with_a_selected_machine_and_story_note() {
+fn session() -> (GameData, GameSession) {
     let data = GameData::load().unwrap();
     let session = GameSession::new(&data);
+    (data, session)
+}
 
-    assert_eq!(session.player.day, 1);
-    assert_eq!(session.player.selected_component, "village_generator");
+fn at_mira(session: &mut GameSession) {
+    session.player.position = PlayerPosition::new(290.0, 370.0);
+}
+
+fn at_junction(session: &mut GameSession) {
+    session.player.position = PlayerPosition::new(430.0, 280.0);
+}
+
+fn at_toma(session: &mut GameSession) {
+    session.player.position = PlayerPosition::new(570.0, 270.0);
+}
+
+fn at_intake(session: &mut GameSession) {
+    session.player.position = PlayerPosition::new(300.0, 220.0);
+}
+
+fn at_return_pump(session: &mut GameSession) {
+    session.player.position = PlayerPosition::new(560.0, 400.0);
+}
+
+#[test]
+fn opening_starts_in_home_village_with_weak_water_and_touch_objective() {
+    let (_data, session) = session();
+    assert_eq!(session.player.scene, SceneId::HomeVillage);
     assert_eq!(session.player.phase, StoryPhase::Opening);
-    assert!(!session.player.journal.is_empty());
     assert!(session.village_water() > 0.0);
+    assert_eq!(session.waterworks_water(), 0.0);
+    assert!(session.objective().contains("Talk to Mira"));
 }
 
 #[test]
-fn save_migration_preserves_the_small_legacy_shape() {
-    let data = GameData::load().unwrap();
-    let value = serde_json::json!({
-        "day": 7,
-        "selected_component": "water_pump",
-        "journal": ["A remembered note"]
-    });
-
-    let migrated =
-        migrate_save_value(Some("0.0.1".to_owned()), value, &data.config, &data).unwrap();
-
-    assert_eq!(migrated.version, data.config.version);
-    assert_eq!(migrated.player.day, 7);
-    assert_eq!(migrated.player.selected_component, "water_pump");
-    assert_eq!(migrated.player.journal, vec!["A remembered note"]);
-    assert_eq!(migrated.world.water_route_target(), "village");
+fn village_conversation_and_exit_are_story_gated() {
+    let (data, mut session) = session();
+    assert!(session.enter_exit(ExitId::Maintenance, &data).is_err());
+    at_mira(&mut session);
+    session.interact(&data).unwrap();
+    assert!(session.player.story.heard_village_concern);
+    session.continue_dialogue(&data);
+    session.continue_dialogue(&data);
+    session.enter_exit(ExitId::Maintenance, &data).unwrap();
+    assert_eq!(session.player.scene, SceneId::MaintenanceArea);
 }
 
 #[test]
-fn the_first_slice_story_moves_from_repair_to_partial_return_supply() {
-    let data = GameData::load().unwrap();
-    let mut session = GameSession::new(&data);
-
-    session.advance_story(&data).unwrap();
+fn first_repair_clears_fault_without_changing_the_accidental_route() {
+    let (data, mut session) = session();
+    session.player.story.heard_village_concern = true;
+    session.enter_exit(ExitId::Maintenance, &data).unwrap();
+    at_junction(&mut session);
+    assert!(session.repair_component("water_junction", &data).is_err());
+    session.interact(&data).unwrap();
     session.repair_component("water_junction", &data).unwrap();
-    assert_eq!(session.player.phase, StoryPhase::Maintenance);
-    assert_eq!(session.world.water_route_target(), "foundry");
-    assert_eq!(session.village_water(), 0.0);
+    assert_eq!(session.world.water_route_target(), "village");
+    assert!(session.village_water() > 0.0);
+    assert_eq!(
+        session
+            .world
+            .component("water_junction")
+            .unwrap()
+            .repair_state,
+        RepairState::Repaired
+    );
+    assert_eq!(
+        session.world.component("water_junction").unwrap().status,
+        ComponentStatus::Active
+    );
+}
 
-    session.advance_story(&data).unwrap();
+#[test]
+fn first_activation_propagates_to_waterworks_and_removes_village_supply() {
+    let (data, mut session) = session();
+    session.player.story.heard_village_concern = true;
+    session.enter_exit(ExitId::Maintenance, &data).unwrap();
+    at_junction(&mut session);
+    session.interact(&data).unwrap();
+    session.repair_component("water_junction", &data).unwrap();
+    assert!(session.activate_component("water_junction", &data).is_ok());
+    assert_eq!(session.world.water_route_target(), "waterworks");
+    assert_eq!(session.village_water(), 0.0);
+    assert!(session.waterworks_water() > 0.0);
+    assert!(session.player.story.first_machine_activated);
+}
+
+#[test]
+fn village_reaction_and_challenge_derive_from_the_changed_world() {
+    let (data, mut session) = session();
+    session.seed_first_activation(&data).unwrap();
+    assert!(!session
+        .world
+        .reactions
+        .iter()
+        .any(|reaction| reaction.id == "village_fountain" && reaction.active));
+    session
+        .enter_exit(ExitId::VillageFromMaintenance, &data)
+        .unwrap();
+    assert!(session.player.story.witnessed_village_consequence);
+    assert!(session.objective().contains("Talk to Toma"));
+    at_toma(&mut session);
+    session.interact(&data).unwrap();
+    assert!(session.player.story.heard_village_challenge);
+    assert!(session
+        .dialogue
+        .as_ref()
+        .unwrap()
+        .current_line()
+        .contains("dry"));
+}
+
+#[test]
+fn waterworks_return_repair_alone_does_not_produce_flow_but_activation_does() {
+    let (data, mut session) = session();
+    session.seed_first_activation(&data).unwrap();
+    session.player.story.witnessed_village_consequence = true;
+    session.player.story.heard_village_challenge = true;
+    session.player.scene = SceneId::Waterworks;
+    session.player.story.waterworks_arrived = true;
+    at_intake(&mut session);
+    session.interact(&data).unwrap();
+    at_return_pump(&mut session);
+    session.interact(&data).unwrap();
     session
         .repair_component("waterworks_return_pump", &data)
-        .unwrap();
-    session
-        .toggle_component("waterworks_return_pump", &data)
         .unwrap();
     assert_eq!(
         session
             .world
             .component("waterworks_return_pump")
             .unwrap()
-            .status,
-        crate::machine::ComponentStatus::Active
+            .output(ResourceKind::Water),
+        0.0
     );
+    assert_eq!(session.village_water(), 0.0);
+    session
+        .activate_component("waterworks_return_pump", &data)
+        .unwrap();
     assert!(session.village_water() > 0.0);
-    session.advance_story(&data).unwrap();
-    assert_eq!(session.player.phase, StoryPhase::ReturnSupply);
+    assert!(session.partial_return_active());
+}
+
+#[test]
+fn story_gates_reject_out_of_order_repairs_and_routes() {
+    let (data, mut session) = session();
+    assert!(session.activate_component("water_junction", &data).is_err());
+    assert!(session.enter_exit(ExitId::Waterworks, &data).is_err());
+    session.player.story.heard_village_concern = true;
+    session.enter_exit(ExitId::Maintenance, &data).unwrap();
+    at_junction(&mut session);
+    session.interact(&data).unwrap();
+    assert!(session.activate_component("water_junction", &data).is_err());
+    assert!(session
+        .enter_exit(ExitId::VillageFromMaintenance, &data)
+        .is_err());
+}
+
+#[test]
+fn save_load_round_trip_restores_scene_player_story_route_components_and_reactions() {
+    let (data, mut session) = session();
+    session.seed_first_activation(&data).unwrap();
+    session
+        .enter_exit(ExitId::VillageFromMaintenance, &data)
+        .unwrap();
+    at_toma(&mut session);
+    session.interact(&data).unwrap();
+    let save = session.to_save(&data.config.version);
+    let encoded = serde_json::to_value(&save).unwrap();
+    let decoded: SaveData = serde_json::from_value(encoded).unwrap();
+    let restored = GameSession::from_save(decoded, &data);
+    assert_eq!(restored.player.scene, SceneId::HomeVillage);
+    assert_eq!(restored.player.position, PlayerPosition::new(570.0, 270.0));
+    assert!(restored.player.story.heard_village_challenge);
+    assert_eq!(restored.world.water_route_target(), "waterworks");
+    assert_eq!(
+        restored
+            .world
+            .component("water_junction")
+            .unwrap()
+            .repair_state,
+        RepairState::Repaired
+    );
+    assert!(!restored
+        .world
+        .reactions
+        .iter()
+        .any(|reaction| reaction.id == "village_fountain" && reaction.active));
+    assert!(restored.dialogue.is_none());
+}
+
+#[test]
+fn prior_dashboard_save_migrates_to_a_coherent_home_village_opening() {
+    let (data, session) = session();
+    let value = serde_json::json!({
+        "version": "0.1.0",
+        "player": {
+            "day": 8,
+            "selected_component": "water_junction",
+            "journal": ["An old dashboard note"],
+            "phase": "opening"
+        },
+        "world": session.world
+    });
+    let migrated =
+        migrate_save_value(Some("0.1.0".to_owned()), value, &data.config, &data).unwrap();
+    let restored = GameSession::from_save(migrated, &data);
+    assert_eq!(restored.player.scene, SceneId::HomeVillage);
+    assert_eq!(restored.player.phase, StoryPhase::Opening);
+    assert_eq!(restored.world.water_route_target(), "village");
+    assert!(restored.village_water() > 0.0);
+    assert!(restored.objective().contains("Talk to Mira"));
+}
+
+#[test]
+fn capture_fixtures_seed_each_coherent_playable_state() {
+    let data = GameData::load().unwrap();
+    for fixture in [
+        "opening",
+        "before_first_repair",
+        "after_first_activation",
+        "village_consequence",
+        "waterworks_arrival",
+        "after_waterworks_activation",
+    ] {
+        let session = GameSession::capture_fixture(&data, fixture).unwrap();
+        assert!(session.player.position.x.is_finite());
+        assert!(session.player.position.y.is_finite());
+        assert!(!session.objective().is_empty());
+    }
 }

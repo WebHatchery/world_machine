@@ -2,75 +2,88 @@
 
 ## Responsibilities
 
-The simulation is owned by src/machine.rs and has no Macroquad types. The UI
-observes its public state and emits interaction intents; it never decides
-whether a pump is powered or a village has water.
+- `src/machine.rs` owns presentation-independent deterministic propagation.
+  It evaluates requirements, outputs, faults, enabled components, route
+  connections, district progress, and data-driven reactions.
+- `src/data.rs` owns typed, validated definitions and loads JSON through
+  `macroquad_toolkit::data_loader`.
+- `src/state.rs` owns the session projection: scene, safe player position,
+  objective, story flags, dialogue, inspection focus, persistence, migration,
+  and story-gated actions.
+- `src/world.rs` owns compact room geometry, walkable bounds, scenery collision,
+  NPC/machine/exit positions, and proximity target lookup without Macroquad
+  types.
+- `src/ui.rs` owns the HUD, dialogue, machine inspection, save controls, and
+  touch movement pad. `src/ui/world_render.rs` draws the three rooms.
+- `src/game.rs` wires input, state actions, persistence, notifications, and
+  capture fixtures.
 
-src/data.rs owns typed schemas and routes all JSON parsing through
-macroquad-toolkit data_loader. The JSON files define machine identities,
-locations, requirements, outputs, dependencies, initial faults, connections,
-district milestones and world reactions.
+## Deterministic water model
 
-src/state.rs owns the player projection and versioned persistence. It creates a
-MachineWorld from data, applies player interactions, refreshes the simulation,
-and migrates old save payloads.
+The graph remains the source of truth for every visible water reaction:
 
-src/ui.rs owns the presentation. Machine nodes, colored links, status labels,
-milestone rows and visible touch buttons are derived from the session state.
+```text
+upper_reservoir + village_generator
+    -> water_pump -> filtration_tower -> water_junction
+                                      -> village overflow (initial)
+                                      -> foundry cistern / Waterworks (activated route)
+filtration pressure -> waterworks_return_pump
+    -> partial village return supply (after activation)
+```
 
-## Component model
+The initial route is represented by the enabled `junction_to_village`
+connection. Junction C carries a repairable `misconfigured` fault while the
+village is still receiving its weak accidental supply. Repair clears that
+fault and marks the component repaired without changing the route. The
+explicit activation action calls `set_water_route("waterworks")`, which
+disables the village route, enables the Waterworks route, and refreshes the
+graph. `foundry_cistern` then receives water.
 
-Each MachineComponent has:
+Return Pump D begins `needs_repair` and disabled. Repair clears its explicit
+fault but leaves its output at zero. Activation enables it; its two-unit water
+output travels through `return_pump_to_village`, which is enough to bring the
+village component back to life as a partial supply.
 
-- identity: id, name, kind, district and map location;
-- machine state: enabled, repair_state and derived ComponentStatus;
-- requirements: minimum resource inputs;
-- inputs and outputs: deterministic resource levels;
-- dependencies: component IDs used for diagnosis;
-- faults: explicit seized, damaged, disconnected, leaking, blocked,
-  misconfigured or overloaded values, with unpowered and blocked input hints
-  derived from the current network state.
+The graph repeats deterministic propagation passes until the resource state
+settles. Rendering only checks derived component inputs/statuses. The same
+state therefore drives the village fountain, maintenance pipes, Waterworks
+intake, return line, objectives, and reactions.
 
-Repair clears repairable explicit faults and marks the component as repaired.
-Activation is separate: a repaired component can still be disabled. This
-keeps different player interactions meaningful.
+## Story and proximity rules
 
-## Propagation
+The session flags are the small narrative state machine:
 
-Connections are directed and carry one ResourceKind with a capacity. Each
-simulation pass copies source output into target input, evaluates requirements,
-and derives status and output. The world repeats deterministic passes until
-the graph settles. The initial data is acyclic, but the repeated pass shape
-leaves room for later networks without bespoke component logic.
+```text
+concern heard -> junction inspected -> junction repaired -> junction activated
+    -> consequence witnessed -> village challenge heard -> Waterworks arrived
+    -> intake inspected -> Return Pump D repaired -> Return Pump D activated
+```
 
-The graph currently carries power, water, pressure, cooling and parts. The
-generator has enough bounded power for the pump and future foundry systems;
-the water route is represented by two existing junction links, only one of
-which is enabled at a time.
-
-## Restoration and reactions
-
-District milestone definitions list the components that must be active.
-MachineWorld derives the highest satisfied milestone rather than incrementing
-an arbitrary progress percentage.
-
-Reaction definitions are data-driven. A reaction may observe one active
-component or a district milestone. The vertical slice includes the village
-fountain, foundry lamps and a returning maintenance crew. These are persistent
-world-reaction records in the save shape and can later drive actors, audio,
-animation or map presentation.
+Each room has a safe spawn and fixed collision rectangles. A target is returned
+only within the proximity radius. The visible contextual button then maps to
+one state action. Exits reject early story steps; repair and activation reject
+uninspected or wrong-room components. This keeps the player-facing path in the
+world rather than in a remote system diagram.
 
 ## Persistence
 
-SaveData contains a version, player day/selection/journal, all component
-runtime state, explicit faults, enabled connections, restoration milestones,
-reaction records and routing_changes. Loading always refreshes derived network
-values against the current definitions. This keeps save data versioned without
-coupling simulation logic to rendering or storage.
+`SaveData` contains a version, `PlayerState`, and the full serializable
+`MachineWorld`. `PlayerState` stores day, current scene, position, current
+objective, story flags, selected component, and journal. `MachineWorld` stores
+component runtime state, enabled connections, `routing_changes`, restoration,
+and reaction records. On load, derived inputs/statuses/reactions are refreshed
+and the position is clamped to the current room bounds.
+
+The migration callback accepts the prior small field-log shape and builds a new
+coherent Home Village session. Capture fixtures use the same session shape and
+seed `opening`, `before_first_repair`, `after_first_activation`,
+`village_consequence`, `waterworks_arrival`, and
+`after_waterworks_activation` directly.
 
 ## Extension rule
 
-To add a machine, prefer one new data definition and its connections. Only add
-Rust behavior when the machine introduces a reusable simulation rule rather
-than a one-off story exception. New presentation belongs in UI helpers, and
-new world consequences belong in reaction data.
+Add future machines as validated data and connections whenever possible. Add
+Rust simulation behavior only for reusable network rules. Keep new gameplay
+reactions in state/world data and keep rendering as an observer of the
+authoritative machine state. The Foundry remains future-facing data and is not
+a playable destination in this milestone.

@@ -5,14 +5,14 @@
   "status": { "text": "Vertical Slice", "class": "playable" },
   "canvas_rendering": "pixelated",
   "about": [
-    "Repair an ancient machine, trace its dependencies, and decide where the water flows.",
-    "The first circuit connects Home Village, the Waterworks, and a sleeping Foundry."
+    "Walk the old machine, talk to villagers, and repair the route that decides who gets water.",
+    "Follow the flow from Home Village to the Waterworks, then start a partial supply home."
   ],
   "controls": [
-    { "key": "Tap a machine", "desc": "Select and inspect an infrastructure component" },
+    { "key": "Directional pad", "desc": "Walk through the three playable rooms" },
+    { "key": "INTERACT", "desc": "Talk, inspect nearby machinery, or enter a marked exit" },
     { "key": "REPAIR", "desc": "Clear an explicit machine fault" },
-    { "key": "ACTIVATE / DISABLE", "desc": "Change a component's operating state" },
-    { "key": "TO FOUNDRY / TO VILLAGE", "desc": "Reroute the existing water junction" },
+    { "key": "ACTIVATE", "desc": "Start the repaired component as a separate action" },
     { "key": "SAVE / LOAD", "desc": "Persist the field log and routing changes" }
   ],
   "details": [

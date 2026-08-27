@@ -9,8 +9,7 @@ bonuses.
 ### Repair
 
 Clear damaged, seized, leaking, blocked, disconnected or misconfigured
-machinery. The first slice exposes this on the Foundry Cooling Loop and
-Foundry Workshop.
+machinery. The first slice exposes this on Water Junction C and Return Pump D.
 
 ### Activate
 
@@ -28,8 +27,9 @@ Move heavy mechanical components or restore a misaligned drive.
 
 ### Reroute
 
-Change which existing branch receives a system's output. The first slice
-implements a water route between Home Village and the Foundry Cistern.
+Change which existing branch receives a system's output. In the first slice,
+activating the repaired Water Junction restores its original route from Home
+Village's accidental overflow to the Waterworks intake.
 
 ### Regulate
 

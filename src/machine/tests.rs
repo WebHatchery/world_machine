@@ -77,7 +77,54 @@ fn rerouting_water_persists_and_changes_the_reacted_to_area() {
     assert_eq!(world.reroute_water(), "foundry");
     world.refresh(&data.districts, &data.reactions);
 
-    assert_eq!(world.water_route_target(), "foundry");
+    assert_eq!(world.water_route_target(), "waterworks");
     assert!(!world.component("village_water").unwrap().is_active());
     assert!(world.component("foundry_cistern").unwrap().is_active());
+}
+
+#[test]
+fn repairing_junction_alone_keeps_the_accidental_village_route() {
+    let (data, mut world) = world();
+    world.repair("water_junction").unwrap();
+    world.refresh(&data.districts, &data.reactions);
+
+    assert_eq!(world.water_route_target(), "village");
+    assert!(world.component("village_water").unwrap().is_active());
+    assert!(!world.component("foundry_cistern").unwrap().is_active());
+}
+
+#[test]
+fn activating_repaired_junction_restores_original_waterworks_route() {
+    let (data, mut world) = world();
+    world.repair("water_junction").unwrap();
+    world.activate("water_junction").unwrap();
+    world.refresh(&data.districts, &data.reactions);
+
+    assert_eq!(world.water_route_target(), "waterworks");
+    assert_eq!(
+        world
+            .component("village_water")
+            .unwrap()
+            .input(ResourceKind::Water),
+        0.0
+    );
+    assert!(world.component("foundry_cistern").unwrap().is_active());
+}
+
+#[test]
+fn repairing_return_pump_does_not_activate_it() {
+    let (data, mut world) = world();
+    world.repair("waterworks_return_pump").unwrap();
+    world.refresh(&data.districts, &data.reactions);
+    assert_eq!(
+        world.component("waterworks_return_pump").unwrap().status,
+        ComponentStatus::Disabled
+    );
+    assert_eq!(
+        world
+            .component("waterworks_return_pump")
+            .unwrap()
+            .output(ResourceKind::Water),
+        0.0
+    );
 }

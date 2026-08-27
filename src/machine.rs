@@ -451,6 +451,7 @@ impl MachineWorld {
             .position(|component| component.id == id)
     }
 
+    #[allow(dead_code)]
     pub fn set_enabled(&mut self, id: &str, enabled: bool) -> bool {
         let Some(component) = self
             .components
@@ -477,6 +478,53 @@ impl MachineWorld {
         Ok(())
     }
 
+    pub fn activate(&mut self, id: &str) -> Result<(), String> {
+        let needs_repair = self
+            .component(id)
+            .ok_or_else(|| format!("Unknown machine {id}"))?
+            .repair_state
+            == RepairState::NeedsRepair;
+        if needs_repair {
+            return Err(format!("Repair {id} before activation."));
+        }
+        if id == "water_junction" {
+            if self.water_route_target() == "waterworks" {
+                return Err(
+                    "Water Junction C is already sending water to the Waterworks.".to_owned(),
+                );
+            }
+            self.set_water_route("waterworks")?;
+            return Ok(());
+        }
+        let component = self
+            .components
+            .iter_mut()
+            .find(|component| component.id == id)
+            .ok_or_else(|| format!("Unknown machine {id}"))?;
+        if component.enabled {
+            return Err(format!("{} is already active.", component.name));
+        }
+        component.enabled = true;
+        Ok(())
+    }
+
+    pub fn set_water_route(&mut self, target: &str) -> Result<(), String> {
+        if target != "village" && target != "waterworks" {
+            return Err(format!("Unknown water route {target}."));
+        }
+        for connection in &mut self.connections {
+            match connection.id.as_str() {
+                "junction_to_village" => connection.enabled = target == "village",
+                "junction_to_foundry" => connection.enabled = target == "waterworks",
+                _ => {}
+            }
+        }
+        self.routing_changes
+            .insert("water_supply".to_owned(), target.to_owned());
+        Ok(())
+    }
+
+    #[allow(dead_code)]
     pub fn reroute_water(&mut self) -> String {
         let send_to_foundry = self
             .routing_changes
@@ -488,15 +536,12 @@ impl MachineWorld {
         } else {
             "village"
         };
-        for connection in &mut self.connections {
-            match connection.id.as_str() {
-                "junction_to_village" => connection.enabled = target == "village",
-                "junction_to_foundry" => connection.enabled = target == "foundry",
-                _ => {}
-            }
-        }
-        self.routing_changes
-            .insert("water_supply".to_owned(), target.to_owned());
+        let graph_target = if target == "foundry" {
+            "waterworks"
+        } else {
+            "village"
+        };
+        let _ = self.set_water_route(graph_target);
         target.to_owned()
     }
 
@@ -507,6 +552,7 @@ impl MachineWorld {
             .unwrap_or("village")
     }
 
+    #[allow(dead_code)]
     pub fn active_component_count(&self) -> usize {
         self.components
             .iter()

@@ -37,15 +37,15 @@ which connected communities should receive scarce output.
 ## First region
 
 Home Village is the protagonist's warm starting settlement. The Waterworks
-holds the Upper Reservoir, Pressure Pump B, Filtration Tower and Water Junction
-C. The Foundry contains a damaged cooling loop, a workshop capable of making
-parts, and a cistern that can receive a rerouted water supply.
+holds the Upper Reservoir, Pressure Pump B, Filtration Tower, Water Junction
+C, an intake cistern, and Return Pump D. The Foundry's cooling loop and
+workshop remain future-facing data in this milestone.
 
 The opening circuit is deliberately small but crosses all three districts:
 
     Village Generator A -> Pressure Pump B -> Filtration Tower
     Upper Reservoir -----> Pressure Pump B -> Water Junction C
-    Water Junction C -----> Home Village or Foundry Cistern
+    Water Junction C -----> Home Village overflow or Waterworks intake
     Village Generator A -> Foundry Cooling Loop -> Foundry Workshop
 
 ## Out of scope for this slice

@@ -1,48 +1,64 @@
 # The World Machine
 
-The World Machine is a single-player exploration RPG about repairing and
-gradually reshaping an enormous ancient mechanical world.
+The World Machine is a small top-down exploration RPG about repairing an
+ancient infrastructure network:
 
-The first playable slice proves the central promise:
+> Understand the machine. Repair it. Change the world.
 
-Understand the machine. Repair it. Change the world.
+This vertical slice starts in Home Village. Talk to Mira about the weakening
+fountain, walk through the east gate, inspect and repair Junction C, then
+activate it as a separate action. The repaired control restores its original
+route toward the Waterworks, so the village goes dry. Return home, hear Toma's
+challenge, follow the new flow into the Waterworks, inspect the intake, then
+repair and activate Return Pump D to begin a visible partial supply home.
 
-The opening circuit links Home Village, the Waterworks and the Foundry. A
-generator feeds a pressure pump; the pump feeds filtration and a water
-junction; the junction can supply either the village or the foundry. The
-simulation makes those dependencies explicit, so disabling one component
-changes every downstream state predictably.
+The deterministic graph remains authoritative. Scenes and dialogue observe
+the graph; they do not invent a separate water state.
 
 ## Project layout
 
-- src/machine.rs contains the presentation-independent deterministic graph.
-- src/state.rs owns player state, save data and migration.
-- src/data.rs loads all embedded JSON through macroquad-toolkit data_loader.
-- src/ui.rs renders the circuit and turns visible tap targets into intents.
-- assets/data/ contains machine, connection, district and reaction definitions.
-- docs/ contains the game design and vertical-slice contract.
+- `src/machine.rs` owns deterministic resource propagation and component state.
+- `src/state.rs` owns player scene/position, story flags, dialogue, save data,
+  migration, and story-gated actions.
+- `src/world.rs` owns compact room geometry, collision, proximity targets, and
+  exit definitions without Macroquad presentation types.
+- `src/ui.rs` and `src/ui/world_render.rs` render the world, HUD, dialogue,
+  focused machine inspection, touch movement pad, and contextual interaction.
+- `assets/data/` contains the typed machine graph and data-driven reactions.
+- `scripts/capture_ui.ps1` captures the six named RPG fixtures.
 
-## Run and verify
+## Controls
+
+Hold the visible directional pad to move. Walk close to a person, machine, or
+exit and tap the visible `INTERACT` button. Machine panels expose `INSPECT`,
+`REPAIR`, and `ACTIVATE` as distinct actions. Dialogue uses the visible
+`CONTINUE` button. Save/load controls are available in the field-notes panel.
+Keyboard movement and shortcuts supplement touch controls but are not needed.
+
+## Verification
 
 From this directory:
 
-    cargo fmt --all
-    cargo test --all-features
-    cargo clippy --all-targets --all-features -- -D warnings
-    ./publish.ps1
+```text
+cargo fmt --all
+cargo test --all-features
+cargo clippy --all-targets --all-features -- -D warnings
+./publish.ps1
+```
 
-The browser build uses embedded data and macroquad-toolkit persistence, so no
-runtime filesystem access is required for the game to start.
+Capture the developer fixtures with:
 
-## Touch-first controls
+```powershell
+./scripts/capture_ui.ps1
+```
 
-Tap a machine node to select it. The field log then exposes INSPECT, REPAIR,
-DISABLE or ACTIVATE, and the Water Junction exposes the route switch. The
-bottom controls create a new log, save, load or clear the current field log.
-Keyboard shortcuts are optional: N starts a new log, S saves, and L loads.
+The fixture names are `opening`, `before_first_repair`,
+`after_first_activation`, `village_consequence`, `waterworks_arrival`, and
+`after_waterworks_activation`. They seed coherent playable saves directly so
+visual verification does not depend on replaying the full chain.
 
 ## Scope
 
-This repository intentionally stops at the first architecture slice. It does
-not include crafting, combat, inventory, procedural generation, economy,
-settlement management or free-form construction.
+The slice intentionally excludes combat, crafting, inventory, economy,
+settlement management, procedural generation, skill trees, and the Foundry as
+a playable destination. Those systems remain future-facing data only.

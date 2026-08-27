@@ -111,9 +111,9 @@
   },
   {
     "id": "foundry_cistern",
-    "name": "Foundry Cistern",
+    "name": "Waterworks Intake Cistern",
     "kind": "cistern",
-    "district_id": "foundry",
+    "district_id": "waterworks",
     "location": { "x": 10, "y": 5 },
     "requirements": [{ "resource": "water", "minimum": 4.0 }],
     "outputs": [],

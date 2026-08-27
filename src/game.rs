@@ -1,4 +1,4 @@
-//! Game loop, presentation wiring, and persistent save-slot actions.
+//! Game loop, input wiring, save slots, and capture fixtures.
 
 use crate::data::GameData;
 use crate::state::{migrate_save_value, GameSession, SaveData};
@@ -14,6 +14,7 @@ use macroquad_toolkit::persistence::{
     slot_exists,
 };
 use macroquad_toolkit::prelude::{begin_virtual_ui_frame, dark, end_virtual_ui_frame};
+use macroquad_toolkit::ui::VirtualUi;
 
 pub struct Game {
     data: GameData,
@@ -23,6 +24,7 @@ pub struct Game {
     events: EventBus<UiAction>,
     save_exists: bool,
     save_slots: Vec<String>,
+    animation_time: f32,
 }
 
 impl Game {
@@ -34,25 +36,52 @@ impl Game {
         let placeholder = Image::gen_image_color(8, 8, Color::new(0.12, 0.2, 0.22, 1.0));
         assets.set_placeholder_texture_direct(Texture2D::from_image(&placeholder));
         assets.load_texture_configs(&data.texture_manifest).await;
-
-        let notifications = NotificationManager::new();
         let mut game = Self {
             session: GameSession::new(&data),
             data,
             assets,
-            notifications,
+            notifications: NotificationManager::new(),
             events: EventBus::new(),
             save_exists: false,
             save_slots: Vec::new(),
+            animation_time: 0.0,
         };
         game.refresh_save_state();
         game
     }
 
+    pub fn begin_capture_scene(&mut self, fixture: &str) {
+        self.session = GameSession::capture_fixture(&self.data, fixture).unwrap_or_else(|error| {
+            panic!("The World Machine capture fixture {fixture:?} failed: {error}");
+        });
+        self.animation_time = 0.0;
+    }
+
     pub fn update(&mut self, dt: f32) {
+        self.animation_time += dt;
+        let virtual_ui = VirtualUi::new(ui::LOGICAL_WIDTH, ui::LOGICAL_HEIGHT);
+        let pointer = virtual_ui.mouse_position();
+        let touch = ui::movement_input(pointer, is_mouse_button_down(MouseButton::Left));
+        let keyboard = vec2(
+            (is_key_down(KeyCode::D) || is_key_down(KeyCode::Right)) as i32 as f32
+                - (is_key_down(KeyCode::A) || is_key_down(KeyCode::Left)) as i32 as f32,
+            (is_key_down(KeyCode::S) || is_key_down(KeyCode::Down)) as i32 as f32
+                - (is_key_down(KeyCode::W) || is_key_down(KeyCode::Up)) as i32 as f32,
+        );
+        let direction = (touch + keyboard).normalize_or_zero();
+        self.session.update_movement(
+            crate::world::PlayerPosition::new(direction.x, direction.y),
+            dt,
+        );
         self.notifications.update(dt);
 
-        if is_key_pressed(KeyCode::S) {
+        if is_key_pressed(KeyCode::F) {
+            self.events.push(UiAction::Interact);
+        }
+        if is_key_pressed(KeyCode::Escape) {
+            self.events.push(UiAction::CloseInspection);
+        }
+        if is_key_pressed(KeyCode::S) && !is_key_down(KeyCode::LeftShift) {
             self.events.push(UiAction::Save);
         }
         if is_key_pressed(KeyCode::L) {
@@ -66,23 +95,21 @@ impl Game {
         for action in actions {
             self.apply_action(action);
         }
-        let _ = dt;
     }
 
     pub fn draw(&mut self) {
         clear_background(dark::BACKGROUND);
         let virtual_ui = begin_virtual_ui_frame(ui::LOGICAL_WIDTH, ui::LOGICAL_HEIGHT);
         let ctx = UiContext {
-            data: &self.data,
             session: &self.session,
             save_exists: self.save_exists,
             save_slots: &self.save_slots,
             loaded_assets: self.assets.len(),
+            animation_time: self.animation_time,
             ui: &virtual_ui,
         };
         let actions = ui::draw_game_ui(ctx);
         end_virtual_ui_frame();
-
         for action in actions {
             self.events.push(action);
         }
@@ -94,53 +121,41 @@ impl Game {
     }
 
     fn apply_action(&mut self, action: UiAction) {
-        match action {
+        let result = match action {
             UiAction::NewGame => {
                 self.session = GameSession::new(&self.data);
                 self.notifications
-                    .info("A new World Machine journey begins.");
+                    .info("A new journey begins in Home Village.");
+                return;
             }
-            UiAction::Save => self.save_game(),
-            UiAction::Load => self.load_game(),
-            UiAction::DeleteSave => self.delete_save(),
-            UiAction::SelectComponent(id) => {
-                self.session.select_component(&id);
+            UiAction::Save => {
+                self.save_game();
+                return;
             }
-            UiAction::Inspect(id) => {
-                if let Some(component) = self.session.world.component(&id) {
-                    self.notifications.info(format!(
-                        "{}: {}",
-                        component.name,
-                        component.status_detail()
-                    ));
-                }
+            UiAction::Load => {
+                self.load_game();
+                return;
             }
-            UiAction::Repair(id) => match self.session.repair_component(&id, &self.data) {
-                Ok(()) => self.notifications.success(format!("Repaired {id}.")),
-                Err(error) => self.notifications.warning(error),
-            },
-            UiAction::ToggleActivation(id) => {
-                match self.session.toggle_component(&id, &self.data) {
-                    Ok(enabled) => self.notifications.info(if enabled {
-                        format!("Activated {id}.")
-                    } else {
-                        format!("Disabled {id}; connected systems will respond.")
-                    }),
-                    Err(error) => self.notifications.warning(error),
-                }
+            UiAction::DeleteSave => {
+                self.delete_save();
+                return;
             }
-            UiAction::RerouteWater => {
-                let target = self.session.reroute_water(&self.data);
-                self.notifications.warning(format!(
-                    "Water now flows toward the {target}. The other route will go dry."
-                ));
+            UiAction::Interact => self.session.interact(&self.data),
+            UiAction::ContinueDialogue => {
+                self.session.continue_dialogue(&self.data);
+                return;
             }
-            UiAction::AdvanceStory => match self.session.advance_story(&self.data) {
-                Ok(phase) => self
-                    .notifications
-                    .success(format!("Entered {}.", phase.label())),
-                Err(error) => self.notifications.warning(error),
-            },
+            UiAction::CloseInspection => {
+                self.session.close_inspection();
+                return;
+            }
+            UiAction::Repair(id) => self.session.repair_component(&id, &self.data),
+            UiAction::Activate(id) => self.session.activate_component(&id, &self.data).map(|_| ()),
+        };
+        if let Err(error) = result {
+            self.notifications.warning(error);
+        } else {
+            self.notifications.success("The world state changed.");
         }
     }
 
@@ -154,7 +169,7 @@ impl Game {
         ) {
             Ok(()) => {
                 self.notifications
-                    .success("The day's repairs are written to the log.");
+                    .success("The field log remembers this room and route.");
                 self.refresh_save_state();
             }
             Err(error) => self.notifications.danger(format!("Save failed: {error}")),
@@ -172,7 +187,7 @@ impl Game {
             Ok(save) => {
                 self.session = GameSession::from_save(save, &self.data);
                 self.notifications
-                    .success("The machine remembers your last route.");
+                    .success("The machine remembers your last room and route.");
                 self.refresh_save_state();
             }
             Err(error) => self.notifications.warning(format!("Load failed: {error}")),
