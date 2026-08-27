@@ -26,16 +26,19 @@ animated flow make that propagation visible.
 
 ### Waterworks
 
-The player follows the new incoming flow to the Intake Cistern, then reaches
-Return Pump D. Repairing the pump alone leaves it disabled and dry. Activating
-it sends a deterministic partial flow through the return line toward Home
-Village and completes the slice objective.
+The player follows the new incoming flow and speaks with Sella before the
+Intake Cistern can be inspected. Sella points to Return Pump D. Repairing the
+pump alone leaves it disabled and dry. Activating it sends a deterministic
+partial flow through the return line toward Home Village and completes the
+slice objective. The Waterworks exit stays locked until that activation.
 
 ## Touch-first interaction
 
 Movement uses a visible four-way pad. The contextual `INTERACT` target only
-appears when the player is close to an NPC, machine, or exit. Dialogue has a
-visible `CONTINUE` target. A machine can only be inspected in its room, and
+appears when the player is close to an NPC, machine, or exit. Dialogue has
+visible `CONTINUE` and `SAVE` targets; saving during dialogue preserves
+story/world state and reloads with the transient panel closed. A machine can
+only be inspected in its room, and
 its focused panel exposes separate `REPAIR` and `ACTIVATE` buttons. No global
 travel, story advance, remote repair, or circuit-dashboard button substitutes
 for physical traversal.
@@ -68,11 +71,11 @@ return flow.
 
 The versioned save stores scene, player position, objective/story flags,
 component runtime state, enabled route connections, routing changes, and
-derived reactions. Loading clamps a saved player position to a safe room
-position and refreshes the graph. Older field-log shapes migrate to a coherent
-Home Village session.
+derived reactions. Loading clamps a saved player position to a safe room,
+refreshes the graph, and intentionally does not restore transient dialogue.
+Older field-log shapes migrate to a coherent Home Village session.
 
-Capture fixtures are named `opening`, `before_first_repair`,
+Capture fixtures are named `opening`, `before_first_repair`, `after_first_repair`,
 `after_first_activation`, `village_consequence`, `waterworks_arrival`, and
 `after_waterworks_activation`.
 
@@ -83,6 +86,8 @@ Capture fixtures are named `opening`, `before_first_repair`,
   Waterworks.
 - NPC dialogue establishes the problem, reacts to the loss, and directs the
   Waterworks investigation.
+- Sella is a required, state-reactive Waterworks guide before the intake can
+  be inspected and acknowledges the partial return after activation.
 - Machines require proximity and expose inspect, repair, and activation.
 - First activation visibly removes village water and supplies Waterworks via
   the deterministic graph.

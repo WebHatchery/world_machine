@@ -59,6 +59,8 @@ pub struct StoryFlags {
     #[serde(default)]
     pub waterworks_arrived: bool,
     #[serde(default)]
+    pub spoke_to_sella: bool,
+    #[serde(default)]
     pub inspected_waterworks_intake: bool,
     #[serde(default)]
     pub return_pump_repaired: bool,
@@ -256,6 +258,22 @@ impl GameSession {
         if !allowed {
             return Err("That machinery is not part of this playable area.".to_owned());
         }
+        if id == "foundry_cistern"
+            && (!self.player.story.waterworks_arrived || !self.player.story.spoke_to_sella)
+        {
+            return Err("Speak with Sella before reading the Waterworks intake.".to_owned());
+        }
+        if id == "waterworks_return_pump" && !self.player.story.inspected_waterworks_intake {
+            return Err(
+                "Inspect the receiving intake before approaching Return Pump D.".to_owned(),
+            );
+        }
+        let Some(machine) = crate::world::machine_position(self.player.scene, id) else {
+            return Err("That machine has no position in this room.".to_owned());
+        };
+        if self.player.position.distance(machine) > 100.0 {
+            return Err("Move closer to the machine before inspecting it.".to_owned());
+        }
         self.player.selected_component = id.to_owned();
         self.inspected_component = Some(id.to_owned());
         if id == "water_junction" {
@@ -331,7 +349,7 @@ impl GameSession {
                 SceneId::Waterworks
             }
             (SceneId::Waterworks, ExitId::VillageFromWaterworks)
-                if self.player.story.first_machine_activated =>
+                if self.player.story.return_pump_activated =>
             {
                 SceneId::HomeVillage
             }
@@ -383,19 +401,27 @@ impl GameSession {
             "before_first_repair" => {
                 session.player.story.heard_village_concern = true;
                 session.player.scene = SceneId::MaintenanceArea;
-                session.player.position = PlayerPosition::new(390.0, 280.0);
+                session.player.position = PlayerPosition::new(410.0, 280.0);
                 session.inspect_component("water_junction", data)?;
+            }
+            "after_first_repair" => {
+                session.player.story.heard_village_concern = true;
+                session.player.scene = SceneId::MaintenanceArea;
+                session.player.position = PlayerPosition::new(410.0, 280.0);
+                session.inspect_component("water_junction", data)?;
+                session.repair_component("water_junction", data)?;
             }
             "after_first_activation" => {
                 session.seed_first_activation(data)?;
                 session.player.scene = SceneId::MaintenanceArea;
-                session.player.position = PlayerPosition::new(390.0, 280.0);
+                session.player.position = PlayerPosition::new(410.0, 280.0);
                 session.inspect_component("water_junction", data)?;
             }
             "village_consequence" => {
                 session.seed_first_activation(data)?;
                 session.player.scene = SceneId::HomeVillage;
                 session.player.position = PlayerPosition::new(540.0, 290.0);
+                session.inspected_component = None;
                 session.player.story.witnessed_village_consequence = true;
                 session.player.story.heard_village_challenge = true;
                 session.talk_to(NpcId::Toma)?;
@@ -406,8 +432,9 @@ impl GameSession {
                 session.player.story.heard_village_challenge = true;
                 session.player.story.waterworks_arrived = true;
                 session.player.scene = SceneId::Waterworks;
-                session.player.position = PlayerPosition::new(290.0, 220.0);
-                session.inspect_component("foundry_cistern", data)?;
+                session.player.position = PlayerPosition::new(155.0, 190.0);
+                session.inspected_component = None;
+                session.talk_to(NpcId::Sella)?;
             }
             "after_waterworks_activation" => {
                 session.seed_first_activation(data)?;
@@ -416,6 +443,7 @@ impl GameSession {
                 session.player.story.waterworks_arrived = true;
                 session.player.scene = SceneId::Waterworks;
                 session.player.position = PlayerPosition::new(560.0, 400.0);
+                session.player.story.spoke_to_sella = true;
                 session.player.story.inspected_waterworks_intake = true;
                 session.inspect_component("waterworks_return_pump", data)?;
                 session.repair_component("waterworks_return_pump", data)?;
@@ -430,6 +458,7 @@ impl GameSession {
     fn seed_first_activation(&mut self, data: &GameData) -> Result<(), String> {
         self.player.scene = SceneId::MaintenanceArea;
         self.player.story.heard_village_concern = true;
+        self.player.position = PlayerPosition::new(430.0, 280.0);
         self.inspect_component("water_junction", data)?;
         self.repair_component("water_junction", data)?;
         self.activate_component("water_junction", data)
@@ -473,13 +502,24 @@ impl GameSession {
                 }
             }
             NpcId::Sella => {
-                self.dialogue = Some(DialogueState::new(
-                    id,
-                    &[
+                if !self.player.story.waterworks_arrived {
+                    return Err(
+                        "Sella is not available until the Waterworks is reached.".to_owned()
+                    );
+                }
+                self.player.story.spoke_to_sella = true;
+                let lines = if self.player.story.return_pump_activated {
+                    vec![
+                        "The return pipe is singing now. Not enough for the whole village, but enough to keep the first circuit alive.",
+                        "That is the machine's answer: every repair changes who gets to drink.",
+                    ]
+                } else {
+                    vec![
                         "Listen—there it is. The restored route is filling the Waterworks intake.",
                         "Return Pump D can send a little pressure back toward home, if its seized housing will turn.",
-                    ],
-                ));
+                    ]
+                };
+                self.dialogue = Some(DialogueState::new(id, &lines));
             }
         }
         Ok(())
@@ -528,6 +568,8 @@ impl GameSession {
             "Talk to Toma. The village needs to know where the water went.".to_owned()
         } else if !flags.waterworks_arrived {
             "Leave through the lower route and follow the water to the Waterworks.".to_owned()
+        } else if !flags.spoke_to_sella {
+            "Talk to Sella. She is waiting beside the Waterworks intake.".to_owned()
         } else if !flags.inspected_waterworks_intake {
             "Follow the blue flow and inspect the receiving Waterworks intake.".to_owned()
         } else if !flags.return_pump_repaired {

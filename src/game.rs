@@ -3,6 +3,7 @@
 use crate::data::GameData;
 use crate::state::{migrate_save_value, GameSession, SaveData};
 use crate::ui::{self, UiAction, UiContext};
+use macroquad::audio::{load_sound_from_bytes, play_sound, stop_sound, PlaySoundParams, Sound};
 use macroquad::prelude::*;
 use macroquad_toolkit::assets::AssetManager;
 use macroquad_toolkit::events::EventBus;
@@ -25,6 +26,8 @@ pub struct Game {
     save_exists: bool,
     save_slots: Vec<String>,
     animation_time: f32,
+    water_sound: Option<Sound>,
+    water_sound_playing: bool,
 }
 
 impl Game {
@@ -45,8 +48,13 @@ impl Game {
             save_exists: false,
             save_slots: Vec::new(),
             animation_time: 0.0,
+            water_sound: load_sound_from_bytes(include_bytes!("../assets/audio/water_loop.ogg"))
+                .await
+                .ok(),
+            water_sound_playing: false,
         };
         game.refresh_save_state();
+        game.sync_audio();
         game
     }
 
@@ -55,6 +63,7 @@ impl Game {
             panic!("The World Machine capture fixture {fixture:?} failed: {error}");
         });
         self.animation_time = 0.0;
+        self.sync_audio();
     }
 
     pub fn update(&mut self, dt: f32) {
@@ -95,6 +104,7 @@ impl Game {
         for action in actions {
             self.apply_action(action);
         }
+        self.sync_audio();
     }
 
     pub fn draw(&mut self) {
@@ -207,5 +217,26 @@ impl Game {
     fn refresh_save_state(&mut self) {
         self.save_exists = slot_exists(&self.data.config.game_name, &self.data.config.save_slot);
         self.save_slots = get_save_slots(&self.data.config.game_name);
+    }
+
+    fn sync_audio(&mut self) {
+        let flowing = self.session.village_water() > 0.0 || self.session.waterworks_water() > 0.0;
+        if flowing && !self.water_sound_playing {
+            if let Some(sound) = self.water_sound.as_ref() {
+                play_sound(
+                    sound,
+                    PlaySoundParams {
+                        looped: true,
+                        volume: 0.16,
+                    },
+                );
+                self.water_sound_playing = true;
+            }
+        } else if !flowing && self.water_sound_playing {
+            if let Some(sound) = self.water_sound.as_ref() {
+                stop_sound(sound);
+            }
+            self.water_sound_playing = false;
+        }
     }
 }

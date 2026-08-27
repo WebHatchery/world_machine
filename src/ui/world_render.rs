@@ -23,6 +23,7 @@ pub(super) fn draw_world(ctx: &UiContext<'_>) {
         TextStyle::new(16.0, Color::new(0.73, 0.92, 0.82, 1.0)),
     );
     draw_room_base(ctx.session.player.scene);
+    room_markings(ctx.session.player.scene, ctx.animation_time);
     match ctx.session.player.scene {
         SceneId::HomeVillage => home(ctx),
         SceneId::MaintenanceArea => maintenance(ctx),
@@ -79,6 +80,46 @@ fn draw_room_base(scene: SceneId) {
             Color::new(0.32, 0.51, 0.47, 0.12),
         );
     }
+}
+
+fn room_markings(scene: SceneId, time: f32) {
+    let (position, label, color) = match scene {
+        SceneId::HomeVillage => (
+            PlayerPosition::new(545.0, 535.0),
+            "HOME CHANNEL DISTRICT",
+            Color::new(0.55, 0.82, 0.66, 0.9),
+        ),
+        SceneId::MaintenanceArea => (
+            PlayerPosition::new(650.0, 70.0),
+            "ROUTE CONTROL // SERVICE DECK",
+            Color::new(0.94, 0.68, 0.34, 0.9),
+        ),
+        SceneId::Waterworks => (
+            PlayerPosition::new(570.0, 80.0),
+            "INTAKE DECK // LOWER RETURN",
+            Color::new(0.45, 0.84, 0.92, 0.9),
+        ),
+    };
+    let p = screen_point(position);
+    draw_surface(
+        Rect::new(p.x - 130.0, p.y - 15.0, 260.0, 28.0),
+        &SurfaceStyle::new(Color::new(0.03, 0.07, 0.08, 0.72)).with_border(1.0, color),
+    );
+    draw_text_centered_in_box(label, p.x - 126.0, p.y - 11.0, 252.0, 20.0, 10.0, color);
+    let glow = 4.0 + time.sin().abs() * 2.0;
+    let light_position = match scene {
+        SceneId::HomeVillage => PlayerPosition::new(745.0, 330.0),
+        SceneId::MaintenanceArea => PlayerPosition::new(760.0, 95.0),
+        SceneId::Waterworks => PlayerPosition::new(760.0, 95.0),
+    };
+    let light = screen_point(light_position);
+    draw_circle(
+        light.x,
+        light.y,
+        10.0 + glow,
+        Color::new(color.r, color.g, color.b, 0.10),
+    );
+    draw_circle(light.x, light.y, 5.0, color);
 }
 
 fn home(ctx: &UiContext<'_>) {
@@ -241,6 +282,7 @@ fn maintenance(ctx: &UiContext<'_>) {
         PlayerPosition::new(480.0, 280.0),
         "JUNCTION C",
         ctx.session.world.component("water_junction"),
+        ctx.animation_time,
     );
     pipe_label(
         PlayerPosition::new(660.0, 170.0),
@@ -297,6 +339,7 @@ fn waterworks(ctx: &UiContext<'_>) {
         PlayerPosition::new(350.0, 220.0),
         "INTAKE CISTERN",
         ctx.session.world.component("foundry_cistern"),
+        ctx.animation_time,
     );
     person(
         npc_position(SceneId::Waterworks, NpcId::Sella).unwrap(),
@@ -307,6 +350,7 @@ fn waterworks(ctx: &UiContext<'_>) {
         PlayerPosition::new(610.0, 400.0),
         "RETURN PUMP D",
         ctx.session.world.component("waterworks_return_pump"),
+        ctx.animation_time,
     );
     let active = ctx.session.partial_return_active();
     line_world(
@@ -457,6 +501,9 @@ fn person(position: PlayerPosition, color: Color, label: &str) {
         Color::new(0.02, 0.04, 0.05, 0.45),
     );
     draw_circle(c.x, c.y - 8.0, 13.0, Color::new(0.88, 0.68, 0.49, 1.0));
+    draw_circle(c.x, c.y - 15.0, 11.0, Color::new(0.24, 0.18, 0.16, 1.0));
+    draw_circle(c.x - 4.0, c.y - 8.0, 2.0, Color::new(0.05, 0.08, 0.08, 1.0));
+    draw_circle(c.x + 4.0, c.y - 8.0, 2.0, Color::new(0.05, 0.08, 0.08, 1.0));
     draw_rectangle(c.x - 17.0, c.y + 2.0, 34.0, 35.0, color);
     draw_triangle(
         vec2(c.x - 22.0, c.y + 5.0),
@@ -464,6 +511,24 @@ fn person(position: PlayerPosition, color: Color, label: &str) {
         vec2(c.x + 22.0, c.y + 5.0),
         color,
     );
+    draw_line(
+        c.x - 12.0,
+        c.y + 37.0,
+        c.x - 14.0,
+        c.y + 49.0,
+        5.0,
+        Color::new(0.10, 0.13, 0.14, 1.0),
+    );
+    draw_line(
+        c.x + 12.0,
+        c.y + 37.0,
+        c.x + 14.0,
+        c.y + 49.0,
+        5.0,
+        Color::new(0.10, 0.13, 0.14, 1.0),
+    );
+    draw_line(c.x - 20.0, c.y + 13.0, c.x - 28.0, c.y + 24.0, 4.0, color);
+    draw_line(c.x + 20.0, c.y + 13.0, c.x + 28.0, c.y + 24.0, 4.0, color);
     draw_ui_text_ex(
         label,
         c.x - 32.0,
@@ -480,6 +545,19 @@ fn player(position: PlayerPosition) {
         Color::new(0.01, 0.03, 0.04, 0.55),
     );
     draw_circle(c.x, c.y - 11.0, 14.0, Color::new(0.92, 0.70, 0.48, 1.0));
+    draw_circle(c.x, c.y - 18.0, 12.0, Color::new(0.18, 0.16, 0.18, 1.0));
+    draw_circle(
+        c.x - 5.0,
+        c.y - 11.0,
+        2.0,
+        Color::new(0.05, 0.08, 0.08, 1.0),
+    );
+    draw_circle(
+        c.x + 5.0,
+        c.y - 11.0,
+        2.0,
+        Color::new(0.05, 0.08, 0.08, 1.0),
+    );
     draw_rectangle(
         c.x - 18.0,
         c.y + 1.0,
@@ -492,6 +570,22 @@ fn player(position: PlayerPosition) {
         vec2(c.x, c.y - 4.0),
         vec2(c.x + 24.0, c.y + 4.0),
         Color::new(0.26, 0.55, 0.55, 1.0),
+    );
+    draw_line(
+        c.x - 12.0,
+        c.y + 39.0,
+        c.x - 15.0,
+        c.y + 52.0,
+        6.0,
+        Color::new(0.10, 0.13, 0.15, 1.0),
+    );
+    draw_line(
+        c.x + 12.0,
+        c.y + 39.0,
+        c.x + 15.0,
+        c.y + 52.0,
+        6.0,
+        Color::new(0.10, 0.13, 0.15, 1.0),
     );
     draw_circle(
         c.x + 11.0,
@@ -534,7 +628,7 @@ fn exit(position: PlayerPosition, label: &str, open: bool) {
         Color::new(0.74, 0.82, 0.71, 1.0),
     );
 }
-fn machine(position: PlayerPosition, label: &str, component: Option<&MachineComponent>) {
+fn machine(position: PlayerPosition, label: &str, component: Option<&MachineComponent>, time: f32) {
     let c = screen_point(position);
     let color =
         status_color(component.map_or(ComponentStatus::Disabled, |component| component.status));
@@ -555,6 +649,20 @@ fn machine(position: PlayerPosition, label: &str, component: Option<&MachineComp
     );
     draw_circle(c.x, c.y - 2.0, 11.0, color);
     draw_circle(c.x, c.y - 2.0, 5.0, Color::new(0.91, 0.97, 0.83, 1.0));
+    let rotor_center = vec2(c.x, c.y - 2.0);
+    let rotor_angle = time * 2.4;
+    for arm in 0..3 {
+        let angle = rotor_angle + arm as f32 * std::f32::consts::TAU / 3.0;
+        let end = rotor_center + vec2(angle.cos(), angle.sin()) * 15.0;
+        draw_line(
+            rotor_center.x,
+            rotor_center.y,
+            end.x,
+            end.y,
+            2.0,
+            Color::new(0.78, 0.93, 0.82, 0.9),
+        );
+    }
     draw_text_centered_in_box(
         label,
         c.x - 78.0,

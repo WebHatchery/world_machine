@@ -299,11 +299,12 @@ fn inspection(ctx: &UiContext<'_>, id: &str, mouse: Vec2, actions: &mut Vec<UiAc
     let Some(component) = ctx.session.world.component(id) else {
         return;
     };
+    let machine_color = inspection_status_color(id, component, ctx.session);
     draw_surface(
         rect,
         &SurfaceStyle::new(Color::new(0.07, 0.14, 0.15, 1.0))
-            .with_border(2.0, status_color(component.status))
-            .with_top_highlight(3.0, status_color(component.status)),
+            .with_border(2.0, machine_color)
+            .with_top_highlight(3.0, machine_color),
     );
     draw_ui_text_ex(
         "MACHINE INSPECTION",
@@ -318,10 +319,10 @@ fn inspection(ctx: &UiContext<'_>, id: &str, mouse: Vec2, actions: &mut Vec<UiAc
         TextStyle::new(19.0, Color::new(0.90, 0.96, 0.86, 1.0)).params(),
     );
     draw_ui_text_ex(
-        &format!("CONDITION  •  {}", condition(component)),
+        &format!("CONDITION  •  {}", condition(id, component, ctx.session)),
         rect.x + 14.0,
         rect.y + 68.0,
-        TextStyle::new(12.0, status_color(component.status)).params(),
+        TextStyle::new(12.0, machine_color).params(),
     );
     let route = if id == "water_junction" {
         if ctx.session.world.water_route_target() == "waterworks" {
@@ -354,7 +355,7 @@ fn inspection(ctx: &UiContext<'_>, id: &str, mouse: Vec2, actions: &mut Vec<UiAc
     draw_text_block(
         &format!(
             "STATUS • {}\nROUTE • {route}\nDEPENDS ON • {deps}\nFLOW • {}",
-            component.status_detail(),
+            status_detail(id, component, ctx.session),
             flow_summary(component)
         ),
         rect.x + 14.0,
@@ -498,6 +499,15 @@ fn draw_dialogue(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) 
     ) {
         actions.push(UiAction::ContinueDialogue);
     }
+    if button(
+        Rect::new(rect.right() - 294.0, rect.bottom() - 54.0, 110.0, 38.0),
+        "SAVE",
+        true,
+        ButtonTone::Secondary,
+        mouse,
+    ) {
+        actions.push(UiAction::Save);
+    }
 }
 
 fn draw_movement_pad(mouse: Vec2) {
@@ -508,43 +518,28 @@ fn draw_movement_pad(mouse: Vec2) {
         TextStyle::new(11.0, Color::new(0.58, 0.78, 0.73, 1.0)).params(),
     );
     let buttons = [
-        (
-            Rect::new(PAD_ORIGIN.x + PAD_SIZE, PAD_ORIGIN.y, PAD_SIZE, PAD_SIZE),
-            "▲",
+        Rect::new(PAD_ORIGIN.x + PAD_SIZE, PAD_ORIGIN.y, PAD_SIZE, PAD_SIZE),
+        Rect::new(PAD_ORIGIN.x, PAD_ORIGIN.y + PAD_SIZE, PAD_SIZE, PAD_SIZE),
+        Rect::new(
+            PAD_ORIGIN.x + PAD_SIZE,
+            PAD_ORIGIN.y + PAD_SIZE,
+            PAD_SIZE,
+            PAD_SIZE,
         ),
-        (
-            Rect::new(PAD_ORIGIN.x, PAD_ORIGIN.y + PAD_SIZE, PAD_SIZE, PAD_SIZE),
-            "◀",
+        Rect::new(
+            PAD_ORIGIN.x + PAD_SIZE * 2.0,
+            PAD_ORIGIN.y + PAD_SIZE,
+            PAD_SIZE,
+            PAD_SIZE,
         ),
-        (
-            Rect::new(
-                PAD_ORIGIN.x + PAD_SIZE,
-                PAD_ORIGIN.y + PAD_SIZE,
-                PAD_SIZE,
-                PAD_SIZE,
-            ),
-            "•",
-        ),
-        (
-            Rect::new(
-                PAD_ORIGIN.x + PAD_SIZE * 2.0,
-                PAD_ORIGIN.y + PAD_SIZE,
-                PAD_SIZE,
-                PAD_SIZE,
-            ),
-            "▶",
-        ),
-        (
-            Rect::new(
-                PAD_ORIGIN.x + PAD_SIZE,
-                PAD_ORIGIN.y + PAD_SIZE * 2.0,
-                PAD_SIZE,
-                PAD_SIZE,
-            ),
-            "▼",
+        Rect::new(
+            PAD_ORIGIN.x + PAD_SIZE,
+            PAD_ORIGIN.y + PAD_SIZE * 2.0,
+            PAD_SIZE,
+            PAD_SIZE,
         ),
     ];
-    for (rect, label) in buttons {
+    for (index, rect) in buttons.into_iter().enumerate() {
         let active = rect.contains_point(mouse) && is_mouse_button_down(MouseButton::Left);
         draw_surface(
             rect,
@@ -555,19 +550,49 @@ fn draw_movement_pad(mouse: Vec2) {
             })
             .with_border(1.0, Color::new(0.37, 0.71, 0.64, 0.9)),
         );
-        draw_text_centered_in_box(
-            label,
-            rect.x,
-            rect.y + 1.0,
-            rect.w,
-            rect.h,
-            20.0,
-            Color::new(0.80, 0.95, 0.84, 1.0),
-        );
+        draw_pad_icon(rect, index, Color::new(0.80, 0.95, 0.84, 1.0));
     }
 }
 
-fn condition(component: &MachineComponent) -> String {
+fn draw_pad_icon(rect: Rect, index: usize, color: Color) {
+    let c = rect.center();
+    match index {
+        0 => draw_triangle(
+            vec2(c.x, c.y - 12.0),
+            vec2(c.x - 11.0, c.y + 9.0),
+            vec2(c.x + 11.0, c.y + 9.0),
+            color,
+        ),
+        1 => draw_triangle(
+            vec2(c.x - 12.0, c.y),
+            vec2(c.x + 9.0, c.y - 11.0),
+            vec2(c.x + 9.0, c.y + 11.0),
+            color,
+        ),
+        2 => draw_circle(c.x, c.y, 7.0, color),
+        3 => draw_triangle(
+            vec2(c.x + 12.0, c.y),
+            vec2(c.x - 9.0, c.y - 11.0),
+            vec2(c.x - 9.0, c.y + 11.0),
+            color,
+        ),
+        4 => draw_triangle(
+            vec2(c.x, c.y + 12.0),
+            vec2(c.x - 11.0, c.y - 9.0),
+            vec2(c.x + 11.0, c.y - 9.0),
+            color,
+        ),
+        _ => {}
+    }
+}
+
+fn condition(id: &str, component: &MachineComponent, session: &GameSession) -> String {
+    if id == "water_junction"
+        && component.repair_state == RepairState::Repaired
+        && session.world.water_route_target() == "village"
+    {
+        return "REPAIRED • ACTIVATION PENDING".to_owned();
+    }
     let faults = component.effective_faults();
     if faults.is_empty() {
         component.status.label().to_uppercase()
@@ -579,6 +604,29 @@ fn condition(component: &MachineComponent) -> String {
             .join(", ")
             .to_uppercase()
     }
+}
+
+fn inspection_status_color(id: &str, component: &MachineComponent, session: &GameSession) -> Color {
+    if id == "water_junction"
+        && component.repair_state == RepairState::Repaired
+        && session.world.water_route_target() == "village"
+    {
+        Color::new(0.98, 0.68, 0.30, 1.0)
+    } else {
+        status_color(component.status)
+    }
+}
+
+fn status_detail(id: &str, component: &MachineComponent, session: &GameSession) -> String {
+    if id == "water_junction" {
+        if session.world.water_route_target() == "waterworks" {
+            return "Activated; original route is live.".to_owned();
+        }
+        if component.repair_state == RepairState::Repaired {
+            return "Repaired; accidental village route remains until activation.".to_owned();
+        }
+    }
+    component.status_detail()
 }
 fn flow_summary(component: &MachineComponent) -> String {
     [
@@ -636,3 +684,6 @@ fn button(rect: Rect, text: &str, enabled: bool, tone: ButtonTone, mouse: Vec2) 
     );
     hovered && is_mouse_button_released(MouseButton::Left)
 }
+
+#[cfg(test)]
+mod tests;

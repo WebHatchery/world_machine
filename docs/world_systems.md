@@ -56,7 +56,8 @@ The session flags are the small narrative state machine:
 ```text
 concern heard -> junction inspected -> junction repaired -> junction activated
     -> consequence witnessed -> village challenge heard -> Waterworks arrived
-    -> intake inspected -> Return Pump D repaired -> Return Pump D activated
+    -> Sella spoken to -> intake inspected -> Return Pump D repaired
+    -> Return Pump D activated
 ```
 
 Each room has a safe spawn and fixed collision rectangles. A target is returned
@@ -71,12 +72,14 @@ world rather than in a remote system diagram.
 `MachineWorld`. `PlayerState` stores day, current scene, position, current
 objective, story flags, selected component, and journal. `MachineWorld` stores
 component runtime state, enabled connections, `routing_changes`, restoration,
-and reaction records. On load, derived inputs/statuses/reactions are refreshed
-and the position is clamped to the current room bounds.
+and reaction records. Dialogue is intentionally transient: saving during a
+conversation preserves the already-earned story flags, while loading resumes
+with the dialogue panel closed. On load, derived inputs/statuses/reactions are
+refreshed and the position is clamped to the current room bounds.
 
 The migration callback accepts the prior small field-log shape and builds a new
 coherent Home Village session. Capture fixtures use the same session shape and
-seed `opening`, `before_first_repair`, `after_first_activation`,
+seed `opening`, `before_first_repair`, `after_first_repair`, `after_first_activation`,
 `village_consequence`, `waterworks_arrival`, and
 `after_waterworks_activation` directly.
 

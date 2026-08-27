@@ -25,6 +25,10 @@ fn at_intake(session: &mut GameSession) {
     session.player.position = PlayerPosition::new(300.0, 220.0);
 }
 
+fn at_sella(session: &mut GameSession) {
+    session.player.position = PlayerPosition::new(155.0, 190.0);
+}
+
 fn at_return_pump(session: &mut GameSession) {
     session.player.position = PlayerPosition::new(560.0, 400.0);
 }
@@ -125,6 +129,10 @@ fn waterworks_return_repair_alone_does_not_produce_flow_but_activation_does() {
     session.player.story.heard_village_challenge = true;
     session.player.scene = SceneId::Waterworks;
     session.player.story.waterworks_arrived = true;
+    at_sella(&mut session);
+    session.interact(&data).unwrap();
+    session.continue_dialogue(&data);
+    session.continue_dialogue(&data);
     at_intake(&mut session);
     session.interact(&data).unwrap();
     at_return_pump(&mut session);
@@ -164,6 +172,58 @@ fn story_gates_reject_out_of_order_repairs_and_routes() {
 }
 
 #[test]
+fn waterworks_requires_sella_before_intake_and_requires_return_pump_before_exit() {
+    let (data, mut session) = session();
+    session.seed_first_activation(&data).unwrap();
+    session.player.story.witnessed_village_consequence = true;
+    session.player.story.heard_village_challenge = true;
+    session.player.story.waterworks_arrived = true;
+    session.player.scene = SceneId::Waterworks;
+    at_intake(&mut session);
+    assert!(session.inspect_component("foundry_cistern", &data).is_err());
+    at_sella(&mut session);
+    session.interact(&data).unwrap();
+    assert!(session.player.story.spoke_to_sella);
+    session.continue_dialogue(&data);
+    session.continue_dialogue(&data);
+    at_intake(&mut session);
+    session.interact(&data).unwrap();
+    assert!(session.player.story.inspected_waterworks_intake);
+    assert!(session
+        .enter_exit(ExitId::VillageFromWaterworks, &data)
+        .is_err());
+}
+
+#[test]
+fn sella_dialogue_reacts_after_return_pump_activation() {
+    let (data, mut session) = session();
+    session.seed_first_activation(&data).unwrap();
+    session.player.story.witnessed_village_consequence = true;
+    session.player.story.heard_village_challenge = true;
+    session.player.story.waterworks_arrived = true;
+    session.player.story.spoke_to_sella = true;
+    session.player.scene = SceneId::Waterworks;
+    at_intake(&mut session);
+    session.interact(&data).unwrap();
+    at_return_pump(&mut session);
+    session.interact(&data).unwrap();
+    session
+        .repair_component("waterworks_return_pump", &data)
+        .unwrap();
+    session
+        .activate_component("waterworks_return_pump", &data)
+        .unwrap();
+    at_sella(&mut session);
+    session.interact(&data).unwrap();
+    assert!(session
+        .dialogue
+        .as_ref()
+        .unwrap()
+        .current_line()
+        .contains("singing"));
+}
+
+#[test]
 fn save_load_round_trip_restores_scene_player_story_route_components_and_reactions() {
     let (data, mut session) = session();
     session.seed_first_activation(&data).unwrap();
@@ -197,6 +257,21 @@ fn save_load_round_trip_restores_scene_player_story_route_components_and_reactio
 }
 
 #[test]
+fn save_during_dialogue_keeps_story_progress_but_loads_without_transient_dialogue() {
+    let (data, mut session) = session();
+    at_mira(&mut session);
+    session.interact(&data).unwrap();
+    assert!(session.dialogue.is_some());
+    assert!(session.player.story.heard_village_concern);
+    let encoded = serde_json::to_value(session.to_save(&data.config.version)).unwrap();
+    let decoded: SaveData = serde_json::from_value(encoded).unwrap();
+    let restored = GameSession::from_save(decoded, &data);
+    assert!(restored.dialogue.is_none());
+    assert!(restored.player.story.heard_village_concern);
+    assert!(restored.objective().contains("Junction C"));
+}
+
+#[test]
 fn prior_dashboard_save_migrates_to_a_coherent_home_village_opening() {
     let (data, session) = session();
     let value = serde_json::json!({
@@ -225,6 +300,7 @@ fn capture_fixtures_seed_each_coherent_playable_state() {
     for fixture in [
         "opening",
         "before_first_repair",
+        "after_first_repair",
         "after_first_activation",
         "village_consequence",
         "waterworks_arrival",
@@ -235,4 +311,64 @@ fn capture_fixtures_seed_each_coherent_playable_state() {
         assert!(session.player.position.y.is_finite());
         assert!(!session.objective().is_empty());
     }
+}
+
+#[test]
+fn capture_fixtures_match_their_story_and_machine_expectations() {
+    let data = GameData::load().unwrap();
+    let opening = GameSession::capture_fixture(&data, "opening").unwrap();
+    assert_eq!(opening.player.scene, SceneId::HomeVillage);
+    assert!(opening.village_water() > 0.0);
+    assert_eq!(opening.waterworks_water(), 0.0);
+    assert!(opening.dialogue.is_none());
+
+    let before = GameSession::capture_fixture(&data, "before_first_repair").unwrap();
+    assert_eq!(before.player.scene, SceneId::MaintenanceArea);
+    assert_eq!(
+        before.inspected_component.as_deref(),
+        Some("water_junction")
+    );
+    assert_eq!(before.world.water_route_target(), "village");
+    assert!(before.nearby_target().is_some());
+
+    let after = GameSession::capture_fixture(&data, "after_first_activation").unwrap();
+    assert_eq!(after.world.water_route_target(), "waterworks");
+    assert_eq!(after.village_water(), 0.0);
+    assert!(after.waterworks_water() > 0.0);
+    assert_eq!(after.inspected_component.as_deref(), Some("water_junction"));
+
+    let repaired = GameSession::capture_fixture(&data, "after_first_repair").unwrap();
+    assert_eq!(repaired.world.water_route_target(), "village");
+    assert_eq!(
+        repaired
+            .world
+            .component("water_junction")
+            .unwrap()
+            .repair_state,
+        RepairState::Repaired
+    );
+    assert!(!repaired.player.story.first_machine_activated);
+    assert!(repaired.objective().contains("Activate"));
+
+    let consequence = GameSession::capture_fixture(&data, "village_consequence").unwrap();
+    assert_eq!(consequence.player.scene, SceneId::HomeVillage);
+    assert_eq!(consequence.village_water(), 0.0);
+    assert_eq!(consequence.dialogue.as_ref().unwrap().speaker, "TOMA");
+    assert!(consequence.player.story.heard_village_challenge);
+    assert!(consequence.objective().contains("Waterworks"));
+
+    let arrival = GameSession::capture_fixture(&data, "waterworks_arrival").unwrap();
+    assert_eq!(arrival.player.scene, SceneId::Waterworks);
+    assert!(arrival.player.story.spoke_to_sella);
+    assert!(arrival.dialogue.as_ref().unwrap().speaker == "SELLA");
+    assert!(arrival.inspected_component.is_none());
+    assert!(arrival.waterworks_water() > 0.0);
+
+    let mut completed = GameSession::capture_fixture(&data, "after_waterworks_activation").unwrap();
+    assert!(completed.partial_return_active());
+    assert!(completed.village_water() > 0.0);
+    assert!(completed.player.story.return_pump_activated);
+    assert!(completed
+        .enter_exit(ExitId::VillageFromWaterworks, &data)
+        .is_ok());
 }

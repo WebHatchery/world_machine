@@ -14,6 +14,7 @@ param(
     [string[]]$Scenes = @(
         "opening",
         "before_first_repair",
+        "after_first_repair",
         "after_first_activation",
         "village_consequence",
         "waterworks_arrival",

@@ -31,11 +31,12 @@ this conversation.
 
 ## Waterworks
 
-At the Waterworks, Sella recognizes the newly restored incoming flow. The
-player follows the bright pipe to the Intake Cistern and discovers Return Pump
-D. The pump's housing is damaged and starts disabled. Repairing it alone does
-not produce water. Activating it as a separate action starts a partial return
-supply toward the village.
+At the Waterworks, the player must speak with Sella before the Intake Cistern
+can be inspected. She recognizes the newly restored incoming flow and explains
+why Return Pump D matters. The pump's housing is damaged and starts disabled.
+Repairing it alone does not produce water. Activating it as a separate action
+starts a partial return supply toward the village. Speaking with Sella again
+after activation acknowledges the new return pressure.
 
 The slice ends with a visible animated return pipe, the village-water reaction
 active again through the deterministic graph, and the objective:
@@ -54,5 +55,11 @@ Dialogue is concise and state-aware:
   and sends them to investigate.
 - In Waterworks, Sella confirms that the route is now receiving water and
   explains why Return Pump D matters.
-- After the second activation, the field notes and visible return line confirm
-  that partial supply has begun.
+- After the second activation, Sella, the field notes, and the visible return
+  line confirm that partial supply has begun.
+
+## Field log behavior
+
+Saving is allowed while a dialogue panel is open. The conversation itself is a
+transient presentation state, so loading that save resumes in the same room
+with the story flags and world changes preserved but with dialogue closed.

@@ -9,8 +9,9 @@ This vertical slice starts in Home Village. Talk to Mira about the weakening
 fountain, walk through the east gate, inspect and repair Junction C, then
 activate it as a separate action. The repaired control restores its original
 route toward the Waterworks, so the village goes dry. Return home, hear Toma's
-challenge, follow the new flow into the Waterworks, inspect the intake, then
-repair and activate Return Pump D to begin a visible partial supply home.
+challenge, follow the new flow into the Waterworks, speak with Sella, inspect
+the intake, then repair and activate Return Pump D to begin a visible partial
+supply home.
 
 The deterministic graph remains authoritative. Scenes and dialogue observe
 the graph; they do not invent a separate water state.
@@ -25,7 +26,7 @@ the graph; they do not invent a separate water state.
 - `src/ui.rs` and `src/ui/world_render.rs` render the world, HUD, dialogue,
   focused machine inspection, touch movement pad, and contextual interaction.
 - `assets/data/` contains the typed machine graph and data-driven reactions.
-- `scripts/capture_ui.ps1` captures the six named RPG fixtures.
+- `scripts/capture_ui.ps1` captures the seven named RPG fixtures.
 
 ## Controls
 
@@ -34,6 +35,8 @@ exit and tap the visible `INTERACT` button. Machine panels expose `INSPECT`,
 `REPAIR`, and `ACTIVATE` as distinct actions. Dialogue uses the visible
 `CONTINUE` button. Save/load controls are available in the field-notes panel.
 Keyboard movement and shortcuts supplement touch controls but are not needed.
+Saving remains available from the visible dialogue panel; loading that save
+keeps the story progress and closes the transient conversation.
 
 ## Verification
 
@@ -52,7 +55,7 @@ Capture the developer fixtures with:
 ./scripts/capture_ui.ps1
 ```
 
-The fixture names are `opening`, `before_first_repair`,
+The fixture names are `opening`, `before_first_repair`, `after_first_repair`,
 `after_first_activation`, `village_consequence`, `waterworks_arrival`, and
 `after_waterworks_activation`. They seed coherent playable saves directly so
 visual verification does not depend on replaying the full chain.
