@@ -1,0 +1,26 @@
+[
+  {
+    "id": "village_fountain",
+    "label": "Village fountain runs",
+    "description": "Water beads on the village fountain again; people gather with cups.",
+    "component_id": "village_water",
+    "district_id": null,
+    "minimum_milestone": null
+  },
+  {
+    "id": "foundry_lamps",
+    "label": "Foundry lamps glow",
+    "description": "The foundry's amber lamps wake as the cooling loop begins to turn.",
+    "component_id": "foundry_cooling",
+    "district_id": null,
+    "minimum_milestone": null
+  },
+  {
+    "id": "maintenance_shift",
+    "label": "Maintenance crew returns",
+    "description": "A maintenance crew follows the restored signal into the foundry.",
+    "component_id": null,
+    "district_id": "foundry",
+    "minimum_milestone": 2
+  }
+]

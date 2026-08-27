@@ -1,0 +1,8 @@
+{
+  "game_name": "the_world_machine",
+  "display_name": "THE WORLD MACHINE",
+  "subtitle": "Understand the machine. Repair it. Change the world.",
+  "save_slot": "field_log",
+  "version": "0.1.0",
+  "starting_day": 1
+}

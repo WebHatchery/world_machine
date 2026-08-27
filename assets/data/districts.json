@@ -1,0 +1,35 @@
+[
+  {
+    "id": "home_village",
+    "name": "Home Village",
+    "summary": "A warm settlement built inside the old machine.",
+    "milestones": [
+      { "level": 0, "label": "Surviving on old pressure", "requires_active": [] },
+      { "level": 1, "label": "Emergency Power", "requires_active": ["village_generator"] },
+      { "level": 2, "label": "Water Restored", "requires_active": ["village_generator", "village_water"] },
+      { "level": 3, "label": "A reliable morning", "requires_active": ["village_generator", "water_pump", "village_water"] }
+    ]
+  },
+  {
+    "id": "waterworks",
+    "name": "Waterworks",
+    "summary": "Reservoirs, pressure machinery and the junction that decides who drinks.",
+    "milestones": [
+      { "level": 0, "label": "Pressure fading", "requires_active": [] },
+      { "level": 1, "label": "Reservoir online", "requires_active": ["upper_reservoir"] },
+      { "level": 2, "label": "Pump turning", "requires_active": ["upper_reservoir", "water_pump"] },
+      { "level": 3, "label": "Filtration clear", "requires_active": ["upper_reservoir", "water_pump", "filtration_tower"] },
+      { "level": 4, "label": "Junction responding", "requires_active": ["upper_reservoir", "water_pump", "filtration_tower", "water_junction"] }
+    ]
+  },
+  {
+    "id": "foundry",
+    "name": "Foundry",
+    "summary": "A sleeping workshop that can make the parts the old systems need.",
+    "milestones": [
+      { "level": 0, "label": "Cold and quiet", "requires_active": [] },
+      { "level": 1, "label": "Cooling restored", "requires_active": ["foundry_cooling"] },
+      { "level": 2, "label": "Workshop active", "requires_active": ["foundry_cooling", "foundry_workshop"] }
+    ]
+  }
+]

@@ -1,0 +1,138 @@
+[
+  {
+    "id": "village_generator",
+    "name": "Village Generator A",
+    "kind": "generator",
+    "district_id": "home_village",
+    "location": { "x": 1, "y": 2 },
+    "requirements": [],
+    "outputs": [{ "resource": "power", "amount": 8.0 }],
+    "dependencies": [],
+    "faults": [],
+    "repair_state": "intact",
+    "enabled": true
+  },
+  {
+    "id": "upper_reservoir",
+    "name": "Upper Reservoir",
+    "kind": "reservoir",
+    "district_id": "waterworks",
+    "location": { "x": 4, "y": 1 },
+    "requirements": [],
+    "outputs": [{ "resource": "water", "amount": 8.0 }],
+    "dependencies": [],
+    "faults": [],
+    "repair_state": "intact",
+    "enabled": true
+  },
+  {
+    "id": "water_pump",
+    "name": "Pressure Pump B",
+    "kind": "pump",
+    "district_id": "waterworks",
+    "location": { "x": 5, "y": 3 },
+    "requirements": [
+      { "resource": "power", "minimum": 1.0 },
+      { "resource": "water", "minimum": 1.0 }
+    ],
+    "outputs": [{ "resource": "pressure", "amount": 8.0 }],
+    "dependencies": ["village_generator", "upper_reservoir"],
+    "faults": [],
+    "repair_state": "intact",
+    "enabled": true
+  },
+  {
+    "id": "filtration_tower",
+    "name": "Filtration Tower",
+    "kind": "filter",
+    "district_id": "waterworks",
+    "location": { "x": 7, "y": 3 },
+    "requirements": [{ "resource": "pressure", "minimum": 2.0 }],
+    "outputs": [{ "resource": "water", "amount": 6.0 }],
+    "dependencies": ["water_pump"],
+    "faults": [],
+    "repair_state": "intact",
+    "enabled": true
+  },
+  {
+    "id": "water_junction",
+    "name": "Water Junction C",
+    "kind": "valve",
+    "district_id": "waterworks",
+    "location": { "x": 8, "y": 5 },
+    "requirements": [{ "resource": "water", "minimum": 4.0 }],
+    "outputs": [{ "resource": "water", "amount": 4.0 }],
+    "dependencies": ["filtration_tower"],
+    "faults": ["misconfigured"],
+    "repair_state": "intact",
+    "enabled": true
+  },
+  {
+    "id": "village_water",
+    "name": "Home Village",
+    "kind": "village",
+    "district_id": "home_village",
+    "location": { "x": 2, "y": 5 },
+    "requirements": [{ "resource": "water", "minimum": 2.0 }],
+    "outputs": [],
+    "dependencies": ["water_junction"],
+    "faults": [],
+    "repair_state": "intact",
+    "enabled": true
+  },
+  {
+    "id": "foundry_cooling",
+    "name": "Foundry Cooling Loop",
+    "kind": "cooling",
+    "district_id": "foundry",
+    "location": { "x": 7, "y": 1 },
+    "requirements": [{ "resource": "power", "minimum": 1.0 }],
+    "outputs": [{ "resource": "cooling", "amount": 4.0 }],
+    "dependencies": ["village_generator"],
+    "faults": ["damaged"],
+    "repair_state": "needs_repair",
+    "enabled": true
+  },
+  {
+    "id": "foundry_workshop",
+    "name": "Foundry Workshop",
+    "kind": "workshop",
+    "district_id": "foundry",
+    "location": { "x": 10, "y": 1 },
+    "requirements": [
+      { "resource": "power", "minimum": 3.0 },
+      { "resource": "cooling", "minimum": 2.0 }
+    ],
+    "outputs": [{ "resource": "parts", "amount": 2.0 }],
+    "dependencies": ["village_generator", "foundry_cooling"],
+    "faults": ["damaged"],
+    "repair_state": "needs_repair",
+    "enabled": true
+  },
+  {
+    "id": "foundry_cistern",
+    "name": "Foundry Cistern",
+    "kind": "cistern",
+    "district_id": "foundry",
+    "location": { "x": 10, "y": 5 },
+    "requirements": [{ "resource": "water", "minimum": 4.0 }],
+    "outputs": [],
+    "dependencies": ["water_junction"],
+    "faults": [],
+    "repair_state": "intact",
+    "enabled": true
+  },
+  {
+    "id": "waterworks_return_pump",
+    "name": "Return Pump D",
+    "kind": "pump",
+    "district_id": "waterworks",
+    "location": { "x": 5, "y": 6 },
+    "requirements": [{ "resource": "pressure", "minimum": 1.0 }],
+    "outputs": [{ "resource": "water", "amount": 2.0 }],
+    "dependencies": ["filtration_tower"],
+    "faults": ["damaged"],
+    "repair_state": "needs_repair",
+    "enabled": false
+  }
+]

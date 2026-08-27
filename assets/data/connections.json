@@ -1,0 +1,90 @@
+[
+  {
+    "id": "generator_to_pump",
+    "from": "village_generator",
+    "to": "water_pump",
+    "resource": "power",
+    "capacity": 1.0,
+    "enabled": true
+  },
+  {
+    "id": "generator_to_cooling",
+    "from": "village_generator",
+    "to": "foundry_cooling",
+    "resource": "power",
+    "capacity": 1.0,
+    "enabled": true
+  },
+  {
+    "id": "generator_to_workshop",
+    "from": "village_generator",
+    "to": "foundry_workshop",
+    "resource": "power",
+    "capacity": 3.0,
+    "enabled": true
+  },
+  {
+    "id": "reservoir_to_pump",
+    "from": "upper_reservoir",
+    "to": "water_pump",
+    "resource": "water",
+    "capacity": 1.0,
+    "enabled": true
+  },
+  {
+    "id": "pump_to_filter",
+    "from": "water_pump",
+    "to": "filtration_tower",
+    "resource": "pressure",
+    "capacity": 2.0,
+    "enabled": true
+  },
+  {
+    "id": "filter_to_junction",
+    "from": "filtration_tower",
+    "to": "water_junction",
+    "resource": "water",
+    "capacity": 4.0,
+    "enabled": true
+  },
+  {
+    "id": "junction_to_village",
+    "from": "water_junction",
+    "to": "village_water",
+    "resource": "water",
+    "capacity": 4.0,
+    "enabled": true
+  },
+  {
+    "id": "junction_to_foundry",
+    "from": "water_junction",
+    "to": "foundry_cistern",
+    "resource": "water",
+    "capacity": 4.0,
+    "enabled": false
+  },
+  {
+    "id": "cooling_to_workshop",
+    "from": "foundry_cooling",
+    "to": "foundry_workshop",
+    "resource": "cooling",
+    "capacity": 2.0,
+    "enabled": true
+  },
+  {
+    "id": "pump_to_return_pump",
+    "from": "water_pump",
+    "to": "waterworks_return_pump",
+    "resource": "pressure",
+    "capacity": 2.0,
+    "enabled": true
+  },
+  {
+    "id": "return_pump_to_village",
+    "from": "waterworks_return_pump",
+    "to": "village_water",
+    "resource": "water",
+    "capacity": 2.0,
+    "enabled": true
+  }
+]

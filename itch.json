@@ -1,0 +1,7 @@
+{
+  "target": "kalaith/the-world-machine",
+  "channels": {
+    "html5": "html5",
+    "windows": "windows"
+  }
+}

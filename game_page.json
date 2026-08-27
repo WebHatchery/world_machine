@@ -1,0 +1,23 @@
+{
+  "title": "The World Machine",
+  "wasm": "the_world_machine",
+  "roost_slug": "rust_world_machine",
+  "status": { "text": "Vertical Slice", "class": "playable" },
+  "canvas_rendering": "pixelated",
+  "about": [
+    "Repair an ancient machine, trace its dependencies, and decide where the water flows.",
+    "The first circuit connects Home Village, the Waterworks, and a sleeping Foundry."
+  ],
+  "controls": [
+    { "key": "Tap a machine", "desc": "Select and inspect an infrastructure component" },
+    { "key": "REPAIR", "desc": "Clear an explicit machine fault" },
+    { "key": "ACTIVATE / DISABLE", "desc": "Change a component's operating state" },
+    { "key": "TO FOUNDRY / TO VILLAGE", "desc": "Reroute the existing water junction" },
+    { "key": "SAVE / LOAD", "desc": "Persist the field log and routing changes" }
+  ],
+  "details": [
+    { "label": "Genre", "value": "Exploration RPG" },
+    { "label": "Engine", "value": "Macroquad + Toolkit" },
+    { "label": "Platform", "value": "Browser, Windows" }
+  ]
+}
