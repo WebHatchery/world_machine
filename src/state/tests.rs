@@ -115,7 +115,9 @@ fn connected_story_walks_from_consequence_to_intake_to_return_pump() {
     witness_and_talk_to_toma(&mut session, &data);
 
     at_sella(&mut session);
+    let sella_position = session.player.position;
     session.interact(&data).unwrap();
+    assert_eq!(session.player.position, sella_position);
     assert!(session.player.story.waterworks_arrived);
     assert!(session.player.story.spoke_to_sella);
     close_dialogue(&mut session, &data);

@@ -80,14 +80,23 @@ pub fn movement_input(mouse: Vec2, pointer_down: bool) -> Vec2 {
 pub fn draw_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
     let mut actions = Vec::new();
     let mouse = ctx.ui.mouse_position();
+    let dialogue_open = ctx.session.dialogue.is_some();
     draw_header(ctx.session);
     world_render::draw_world(&ctx);
-    draw_hud(&ctx, mouse, &mut actions);
+    draw_hud(&ctx, background_pointer(mouse, dialogue_open), &mut actions);
     draw_movement_pad(mouse);
-    if ctx.session.dialogue.is_some() {
+    if dialogue_open {
         draw_dialogue(&ctx, mouse, &mut actions);
     }
     actions
+}
+
+fn background_pointer(mouse: Vec2, modal_open: bool) -> Vec2 {
+    if modal_open {
+        vec2(-10_000.0, -10_000.0)
+    } else {
+        mouse
+    }
 }
 
 fn draw_header(session: &GameSession) {

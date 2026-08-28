@@ -25,3 +25,13 @@ fn visible_movement_pad_maps_each_direction_without_keyboard_input() {
     assert_eq!(down, Vec2::new(0.0, 1.0));
     assert_eq!(movement_input(Vec2::ZERO, false), Vec2::ZERO);
 }
+
+#[test]
+fn dialogue_makes_every_background_control_non_interactive() {
+    let pointer = Vec2::new(1_100.0, 635.0);
+    assert_eq!(background_pointer(pointer, false), pointer);
+    assert_eq!(
+        background_pointer(pointer, true),
+        Vec2::new(-10_000.0, -10_000.0)
+    );
+}
