@@ -3,7 +3,8 @@
 use crate::data::{GameConfig, GameData};
 use crate::machine::{MachineWorld, ResourceKind};
 use crate::world::{
-    move_player, nearby_target, spawn, ExitId, NpcId, PlayerPosition, SceneId, WorldTarget,
+    arrival_position, move_player, nearby_target, spawn, ExitId, NpcId, PlayerPosition, SceneId,
+    WorldTarget,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -223,6 +224,9 @@ impl GameSession {
     }
 
     pub fn interact(&mut self, data: &GameData) -> Result<(), String> {
+        if self.dialogue.is_some() {
+            return Err("Finish the open conversation with CONTINUE or CLOSE first.".to_owned());
+        }
         let target = self
             .nearby_target()
             .ok_or_else(|| "Move closer to a person, machine, or marked exit.".to_owned())?;
@@ -356,7 +360,7 @@ impl GameSession {
             _ => return Err(self.exit_blocked_message(exit)),
         };
         self.player.scene = destination;
-        self.player.position = spawn(destination);
+        self.player.position = arrival_position(destination, exit);
         self.inspected_component = None;
         self.dialogue = None;
         if destination == SceneId::HomeVillage && self.player.story.first_machine_activated {
@@ -476,13 +480,28 @@ impl GameSession {
         match id {
             NpcId::Mira => {
                 self.player.story.heard_village_concern = true;
-                self.dialogue = Some(DialogueState::new(
-                    id,
+                let lines = if self.player.story.return_pump_activated {
+                    &[
+                        "The return pressure has reached us. It is only a little water, but the fountain is breathing again.",
+                        "You found a way through the machine without abandoning the village. Keep listening to what the routes ask of us.",
+                    ][..]
+                } else if self.player.story.witnessed_village_consequence {
+                    &[
+                        "The fountain is dry, and the old route carries our water away. Toma says the Waterworks is where it went.",
+                        "Find a way to bring some of that flow home. The machine can be repaired, but it still needs a choice.",
+                    ][..]
+                } else if self.player.story.first_machine_activated {
+                    &[
+                        "The fountain has gone quiet since Junction C woke. I can hear the restored route pulling water east.",
+                        "Follow that flow to the Waterworks, then learn whether the old return line can carry anything home.",
+                    ][..]
+                } else {
                     &[
                         "The fountain is coughing again. Every morning, the channel runs a little weaker.",
                         "Mira says the old control station lies beyond the east gate. If it still moves water, it may tell us why.",
-                    ],
-                ));
+                    ][..]
+                };
+                self.dialogue = Some(DialogueState::new(id, lines));
             }
             NpcId::Toma => {
                 if self.player.story.witnessed_village_consequence {
@@ -522,6 +541,7 @@ impl GameSession {
                 self.dialogue = Some(DialogueState::new(id, &lines));
             }
         }
+        self.sync_story();
         Ok(())
     }
 

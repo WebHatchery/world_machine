@@ -50,10 +50,65 @@ fn village_conversation_and_exit_are_story_gated() {
     at_mira(&mut session);
     session.interact(&data).unwrap();
     assert!(session.player.story.heard_village_concern);
+    assert!(session.objective().contains("Junction C"));
+    assert!(session.interact(&data).is_err());
     session.continue_dialogue(&data);
     session.continue_dialogue(&data);
     session.enter_exit(ExitId::Maintenance, &data).unwrap();
     assert_eq!(session.player.scene, SceneId::MaintenanceArea);
+    assert_eq!(session.player.position, PlayerPosition::new(85.0, 280.0));
+}
+
+#[test]
+fn mira_dialogue_reacts_after_the_village_loses_its_route() {
+    let (data, mut session) = session();
+    session.seed_first_activation(&data).unwrap();
+    session
+        .enter_exit(ExitId::VillageFromMaintenance, &data)
+        .unwrap();
+    at_mira(&mut session);
+    session.interact(&data).unwrap();
+
+    assert!(session
+        .dialogue
+        .as_ref()
+        .unwrap()
+        .current_line()
+        .contains("dry"));
+    assert!(session.objective().contains("Talk to Toma"));
+}
+
+#[test]
+fn returning_from_an_area_lands_at_the_matching_village_gate() {
+    let (data, mut session) = session();
+    session.seed_first_activation(&data).unwrap();
+    session
+        .enter_exit(ExitId::VillageFromMaintenance, &data)
+        .unwrap();
+    assert_eq!(session.player.position, PlayerPosition::new(790.0, 250.0));
+
+    session.player.story.heard_village_challenge = true;
+    session.enter_exit(ExitId::Waterworks, &data).unwrap();
+    assert_eq!(session.player.position, PlayerPosition::new(85.0, 470.0));
+}
+
+#[test]
+fn mira_dialogue_acknowledges_partial_return_flow() {
+    let data = GameData::load().unwrap();
+    let mut session = GameSession::capture_fixture(&data, "after_waterworks_activation").unwrap();
+    session
+        .enter_exit(ExitId::VillageFromWaterworks, &data)
+        .unwrap();
+    at_mira(&mut session);
+    session.interact(&data).unwrap();
+
+    assert!(session
+        .dialogue
+        .as_ref()
+        .unwrap()
+        .current_line()
+        .contains("breathing"));
+    assert!(session.player.story.return_pump_activated);
 }
 
 #[test]

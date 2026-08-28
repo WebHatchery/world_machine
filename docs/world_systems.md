@@ -60,11 +60,13 @@ concern heard -> junction inspected -> junction repaired -> junction activated
     -> Return Pump D activated
 ```
 
-Each room has a safe spawn and fixed collision rectangles. A target is returned
-only within the proximity radius. The visible contextual button then maps to
-one state action. Exits reject early story steps; repair and activation reject
-uninspected or wrong-room components. This keeps the player-facing path in the
-world rather than in a remote system diagram.
+Each room has a safe spawn, fixed collision rectangles, and deterministic
+arrival points for each paired exit. A target is returned only within the
+proximity radius. The visible contextual button then maps to one state action.
+Exits reject early story steps; repair and activation reject uninspected or
+wrong-room components. An open dialogue disables exploration interaction until
+the player taps its visible `CONTINUE` or `CLOSE` target. This keeps the
+player-facing path in the world rather than in a remote system diagram.
 
 ## Persistence
 

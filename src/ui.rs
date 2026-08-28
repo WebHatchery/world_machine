@@ -261,13 +261,20 @@ fn explore_hint(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
         rect.y + 23.0,
         TextStyle::new(12.0, Color::new(0.48, 0.80, 0.82, 1.0)).params(),
     );
-    let (hint, enabled) = ctx.session.nearby_target().map_or(
+    let (hint, enabled) = if ctx.session.dialogue.is_some() {
         (
-            "Move with the visible pad; approach a person, machine, or exit.",
+            "Conversation open. Tap CONTINUE or CLOSE in the dialogue panel.",
             false,
-        ),
-        |target| (target.prompt(), true),
-    );
+        )
+    } else {
+        ctx.session.nearby_target().map_or(
+            (
+                "Move with the visible pad; approach a person, machine, or exit.",
+                false,
+            ),
+            |target| (target.prompt(), true),
+        )
+    };
     draw_text_block(
         hint,
         rect.x + 14.0,

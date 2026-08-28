@@ -51,12 +51,16 @@ repair is a choice in a living system; the wider World Machine remains ahead.
 Dialogue is concise and state-aware:
 
 - Before the first repair, Mira describes the weakening supply.
+- After the junction redirects the route, Mira describes the dry village and
+  the flow toward Waterworks when the protagonist returns home.
 - After first activation and the return home, Toma names the player's mistake
   and sends them to investigate.
 - In Waterworks, Sella confirms that the route is now receiving water and
   explains why Return Pump D matters.
 - After the second activation, Sella, the field notes, and the visible return
   line confirm that partial supply has begun.
+- After the second activation, Mira also recognizes that the partial return has
+  reached the village.
 
 ## Field log behavior
 

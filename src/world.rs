@@ -109,6 +109,22 @@ pub fn spawn(scene: SceneId) -> PlayerPosition {
     }
 }
 
+/// Returns the fixed landing point on the far side of a paired exit.
+///
+/// A generic scene spawn makes a round trip feel like a teleport to an
+/// unrelated part of the room. Keeping these points beside the exit geometry
+/// makes travel deterministic and leaves the player ready to retrace the same
+/// route.
+pub fn arrival_position(destination: SceneId, exit: ExitId) -> PlayerPosition {
+    match (destination, exit) {
+        (SceneId::MaintenanceArea, ExitId::Maintenance) => PlayerPosition::new(85.0, 280.0),
+        (SceneId::HomeVillage, ExitId::VillageFromMaintenance) => PlayerPosition::new(790.0, 250.0),
+        (SceneId::Waterworks, ExitId::Waterworks) => PlayerPosition::new(85.0, 470.0),
+        (SceneId::HomeVillage, ExitId::VillageFromWaterworks) => PlayerPosition::new(790.0, 470.0),
+        _ => spawn(destination),
+    }
+}
+
 pub fn machine_position(scene: SceneId, id: &str) -> Option<PlayerPosition> {
     match (scene, id) {
         (SceneId::MaintenanceArea, "water_junction") => Some(PlayerPosition::new(480.0, 280.0)),
