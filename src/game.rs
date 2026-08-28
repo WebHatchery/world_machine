@@ -43,7 +43,7 @@ impl Game {
             session: GameSession::new(&data),
             data,
             assets,
-            notifications: NotificationManager::new(),
+            notifications: NotificationManager::with_settings(3, 3.0),
             events: EventBus::new(),
             save_exists: false,
             save_slots: Vec::new(),
@@ -125,7 +125,13 @@ impl Game {
         }
         self.notifications
             .draw_with_config(&NotificationRenderConfig {
-                anchor: NotificationAnchor::BottomRight,
+                anchor: NotificationAnchor::TopRight,
+                margin: 16.0,
+                width: 300.0,
+                row_height: 38.0,
+                spacing: 6.0,
+                padding: 8.0,
+                font_size: 14.0,
                 ..Default::default()
             });
     }
