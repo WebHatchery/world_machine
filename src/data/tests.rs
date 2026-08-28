@@ -6,7 +6,7 @@ fn embedded_world_data_loads_and_connects() {
 
     assert_eq!(data.config.game_name, "the_world_machine");
     assert_eq!(data.machines.len(), 10);
-    assert_eq!(data.connections.len(), 11);
+    assert_eq!(data.connections.len(), 12);
     assert_eq!(data.districts.len(), 3);
     assert!(!data.reactions.is_empty());
 }

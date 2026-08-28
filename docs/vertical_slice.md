@@ -1,101 +1,67 @@
-# RPG Vertical Slice Contract
+# Connected Hydraulic Slice Contract
 
-## Slice objective
+## Objective
 
-Prove the complete World Machine loop through play: exploration, conversation,
-diagnosis, repair, activation, deterministic propagation, visible consequence,
-social reaction, and a second repair that begins recovery.
+Prove the World Machine loop through one visible circuit: exploration,
+conversation, diagnosis, repair, activation, deterministic propagation,
+consequence, and partial recovery.
 
-## Playable rooms
+## Playable space
 
-### Home Village
+The entire first-water circuit occupies one continuous cutaway:
 
-The player starts here as a visible character. Mira explains the weakening
-fountain and points toward the east-gate Maintenance Area. Toma reacts after
-the first activation, challenges the protagonist, and unlocks the lower route
-toward Waterworks. Buildings, a channel, fountain, two villagers, and two
-marked exits make the water state readable without a system screen.
+```text
+Upper Reservoir → Pressure Pump B → Filtration Tower → Junction C
+                                                       ├→ village overflow
+                                                       └→ Waterworks intake
+                                                           ↓
+                                                     Return Pump D
+                                                           ↓
+                                                     village return
+```
 
-### Maintenance Area
+Home Village occupies the lower-left deck, Junction C sits at the center, and
+the Waterworks source and return machinery occupy the upper and right decks.
+Pipes are never replaced by teleporting scene transitions. Active routes use
+moving flow markers; inactive routes remain visible as dark infrastructure.
 
-The player walks to Junction C. Its inspection panel explains the misaligned
-condition, current Home Village overflow route, and filtration dependency.
-Repair clears the fault but leaves the accidental route unchanged. A separate
-activation restores the original Waterworks route. The branching pipes and
-animated flow make that propagation visible.
+## Play sequence
 
-### Waterworks
+1. Talk to Mira beside the weak fountain.
+2. Follow the source pipe to Junction C.
+3. Inspect and repair the misconfigured junction. Repair alone does not reroute.
+4. Activate the junction. Water visibly leaves the overflow and reaches the intake.
+5. Walk back to the now-dry fountain and talk to Toma.
+6. Follow the bright intake branch to Sella.
+7. Inspect the intake, then follow its pipe directly to Return Pump D.
+8. Repair and activate the pump. The lower return line visibly supplies the fountain.
 
-The player follows the new incoming flow and speaks with Sella before the
-Intake Cistern can be inspected. Sella points to Return Pump D. Repairing the
-pump alone leaves it disabled and dry. Activating it sends a deterministic
-partial flow through the return line toward Home Village and completes the
-slice objective. The Waterworks exit stays locked until that activation.
+## Interaction
 
-## Touch-first interaction
-
-Movement uses a visible four-way pad. The contextual `INTERACT` target only
-appears when the player is close to an NPC, machine, or exit. Dialogue has
-visible `CONTINUE` and `SAVE` targets; saving during dialogue preserves
-story/world state and reloads with the transient panel closed. A machine can
-only be inspected in its room, and
-its focused panel exposes separate `REPAIR` and `ACTIVATE` buttons. No global
-travel, story advance, remote repair, or circuit-dashboard button substitutes
-for physical traversal.
+Movement uses a visible four-way pad. The contextual `INTERACT` target appears
+only near a person or machine. Dialogue has visible `CONTINUE` and `SAVE`
+targets. Focused machines expose separate `REPAIR` and `ACTIVATE` controls.
+No physical keyboard is required.
 
 ## Authoritative state
 
-`MachineWorld` owns the graph, component faults, enabled state, routing change,
-resource inputs/outputs, derived statuses, reactions, and restoration. The
-session owns scene, safe player position, current objective, story flags,
-dialogue, and the selected inspection. Rendering reads those values.
+`MachineWorld` owns component state, explicit inputs and outputs, routes,
+derived statuses, reactions, and restoration. The return pump requires both
+water from the Waterworks intake and power from Village Generator A. It cannot
+create water from an unrelated pressure signal.
 
-The opening graph is:
-
-```text
-Upper Reservoir + Village Generator
-        -> Pressure Pump B -> Filtration Tower -> Junction C
-                                                    -> Home Village overflow (initial)
-                                                    -> Waterworks intake (after activation)
-Filtration pressure -> Return Pump D (after repair + activation)
-        -> partial Home Village return supply
-```
-
-Initial village water is intentionally weak but present. Junction repair does
-not reroute. Junction activation changes `water_supply` to `waterworks`,
-removing village input and activating the Waterworks intake. Return Pump D is
-initially damaged and disabled; only its activation produces the partial
-return flow.
-
-## Persistence and fixtures
-
-The versioned save stores scene, player position, objective/story flags,
-component runtime state, enabled route connections, routing changes, and
-derived reactions. Loading clamps a saved player position to a safe room,
-refreshes the graph, and intentionally does not restore transient dialogue.
-Older field-log shapes migrate to a coherent Home Village session.
-
-Capture fixtures are named `opening`, `before_first_repair`, `after_first_repair`,
-`after_first_activation`, `village_consequence`, `waterworks_arrival`, and
-`after_waterworks_activation`.
+The session owns the player's safe position, objective, story flags, dialogue,
+and selected inspection. Rendering reads those values without maintaining a
+second water state.
 
 ## Definition of done
 
-- The sequence is completable with visible touch/click targets alone.
-- The player physically traverses Home Village, Maintenance Area, and
-  Waterworks.
-- NPC dialogue establishes the problem, reacts to the loss, and directs the
-  Waterworks investigation.
-- Sella is a required, state-reactive Waterworks guide before the intake can
-  be inspected and acknowledges the partial return after activation.
-- Machines require proximity and expose inspect, repair, and activation.
-- First activation visibly removes village water and supplies Waterworks via
-  the deterministic graph.
-- Returning home shows a dry persistent fountain/channel and changed dialogue.
-- Return Pump D visibly begins partial supply after separate repair and
-  activation.
-- Save/load, migration, and capture fixtures restore coherent RPG states.
-- `cargo fmt --all`, tests, Clippy with warnings denied, the source-size gate,
-  and `publish.ps1` pass.
-- Verification captures and `catalog_thumbnail.png` show the playable world,
-  not the former circuit dashboard.
+- The complete sequence is playable with visible tap/click targets.
+- The source, junction, two destinations, intake feed, and return route are
+  simultaneously traceable without consulting the sidebar.
+- Repair and activation remain distinct actions.
+- Junction activation visibly drains the village branch and fills the intake branch.
+- Return Pump D visibly consumes intake water and sends a partial supply home.
+- Dialogue reacts to the same graph state shown by the pipes and fountain.
+- Current and prior-room saves load into a coherent connected district.
+- Tests, Clippy, the source-size gate, captures, and `publish.ps1` pass.

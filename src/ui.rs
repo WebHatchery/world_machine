@@ -1,5 +1,6 @@
 //! HUD, dialogue, machine inspection, and touch controls for the RPG slice.
 
+mod world_objects;
 mod world_render;
 
 use crate::machine::{ComponentStatus, MachineComponent, RepairState, ResourceKind};
@@ -256,7 +257,7 @@ fn explore_hint(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
             .with_border(1.0, Color::new(0.18, 0.36, 0.39, 1.0)),
     );
     draw_ui_text_ex(
-        "EXPLORE THE ROOM",
+        "TRACE THE DISTRICT",
         rect.x + 14.0,
         rect.y + 23.0,
         TextStyle::new(12.0, Color::new(0.48, 0.80, 0.82, 1.0)).params(),
@@ -269,7 +270,7 @@ fn explore_hint(ctx: &UiContext<'_>, mouse: Vec2, actions: &mut Vec<UiAction>) {
     } else {
         ctx.session.nearby_target().map_or(
             (
-                "Move with the visible pad; approach a person, machine, or exit.",
+                "Move with the visible pad; follow the pipes and approach a person or machine.",
                 false,
             ),
             |target| (target.prompt(), true),
@@ -337,7 +338,7 @@ fn inspection(ctx: &UiContext<'_>, id: &str, mouse: Vec2, actions: &mut Vec<UiAc
         } else {
             "Home Village overflow route"
         }
-    } else if id == "foundry_cistern" {
+    } else if id == "waterworks_intake" {
         if ctx.session.waterworks_water() > 0.0 {
             "Receiving restored water"
         } else {
@@ -348,12 +349,16 @@ fn inspection(ctx: &UiContext<'_>, id: &str, mouse: Vec2, actions: &mut Vec<UiAc
     } else {
         "Return line is waiting"
     };
-    let deps = component
-        .dependencies
-        .iter()
-        .filter_map(|d| ctx.session.world.component(d).map(|c| c.name.as_str()))
-        .collect::<Vec<_>>()
-        .join(", ");
+    let deps = if id == "waterworks_return_pump" {
+        "Intake Cistern + Generator A".to_owned()
+    } else {
+        component
+            .dependencies
+            .iter()
+            .filter_map(|d| ctx.session.world.component(d).map(|c| c.name.as_str()))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
     let deps = if deps.is_empty() {
         "none"
     } else {

@@ -110,13 +110,13 @@
     "enabled": true
   },
   {
-    "id": "foundry_cistern",
+    "id": "waterworks_intake",
     "name": "Waterworks Intake Cistern",
     "kind": "cistern",
     "district_id": "waterworks",
     "location": { "x": 10, "y": 5 },
     "requirements": [{ "resource": "water", "minimum": 4.0 }],
-    "outputs": [],
+    "outputs": [{ "resource": "water", "amount": 4.0 }],
     "dependencies": ["water_junction"],
     "faults": [],
     "repair_state": "intact",
@@ -128,9 +128,12 @@
     "kind": "pump",
     "district_id": "waterworks",
     "location": { "x": 5, "y": 6 },
-    "requirements": [{ "resource": "pressure", "minimum": 1.0 }],
+    "requirements": [
+      { "resource": "water", "minimum": 1.0 },
+      { "resource": "power", "minimum": 1.0 }
+    ],
     "outputs": [{ "resource": "water", "amount": 2.0 }],
-    "dependencies": ["filtration_tower"],
+    "dependencies": ["waterworks_intake", "village_generator"],
     "faults": ["damaged"],
     "repair_state": "needs_repair",
     "enabled": false

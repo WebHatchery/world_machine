@@ -18,8 +18,8 @@ The core fantasy is: understand the machine, repair it, change the world.
    district boundaries through explicit dependencies.
 3. Gradual restoration. Locations move through meaningful conditions instead
    of a single broken/fixed flag.
-4. Understandable maps. The map is a readable stage; dependency diagnosis is
-   the primary puzzle.
+4. Understandable maps. The world is a connected cutaway; dependency diagnosis
+   is the primary puzzle and every graph edge has a visible physical route.
 5. Existing infrastructure. The player repairs and modifies the world that
    exists. They do not build a factory, colony or settlement from scratch.
 6. Visible cause and effect. Active systems are shown with color, movement,
@@ -36,16 +36,18 @@ which connected communities should receive scarce output.
 
 ## First region
 
-Home Village is the protagonist's warm starting settlement. The Waterworks
-holds the Upper Reservoir, Pressure Pump B, Filtration Tower, Water Junction
-C, an intake cistern, and Return Pump D. The Foundry's cooling loop and
-workshop remain future-facing data in this milestone.
+Home Village, route control, and the Waterworks share one continuous hydraulic
+district. The Upper Reservoir, Pressure Pump B, Filtration Tower, Water
+Junction C, intake cistern, Return Pump D, village overflow, and village return
+are simultaneously visible. The Foundry's cooling loop and workshop remain
+future-facing data in this milestone.
 
 The opening circuit is deliberately small but crosses all three districts:
 
     Village Generator A -> Pressure Pump B -> Filtration Tower
     Upper Reservoir -----> Pressure Pump B -> Water Junction C
     Water Junction C -----> Home Village overflow or Waterworks intake
+    Waterworks intake + Village Generator A -> Return Pump D -> Home Village
     Village Generator A -> Foundry Cooling Loop -> Foundry Workshop
 
 ## Out of scope for this slice

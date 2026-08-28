@@ -2,93 +2,63 @@
 
 ## Responsibilities
 
-- `src/machine.rs` owns presentation-independent deterministic propagation.
-  It evaluates requirements, outputs, faults, enabled components, route
-  connections, district progress, and data-driven reactions.
-- `src/data.rs` owns typed, validated definitions and loads JSON through
-  `macroquad_toolkit::data_loader`.
-- `src/state.rs` owns the session projection: scene, safe player position,
-  objective, story flags, dialogue, inspection focus, persistence, migration,
-  and story-gated actions.
-- `src/world.rs` owns compact room geometry, walkable bounds, scenery collision,
-  NPC/machine/exit positions, and proximity target lookup without Macroquad
-  types.
-- `src/ui.rs` owns the HUD, dialogue, machine inspection, save controls, and
-  touch movement pad. `src/ui/world_render.rs` draws the three rooms.
-- `src/game.rs` wires input, state actions, persistence, notifications, and
-  capture fixtures.
+- `src/machine.rs` owns deterministic, presentation-independent propagation.
+- `src/data.rs` owns typed schemas and toolkit-backed JSON loading.
+- `src/state.rs` owns movement, story projection, actions, persistence, and migration.
+- `src/world.rs` owns the connected district geometry and proximity lookup.
+- `src/ui.rs` owns HUD and controls.
+- `src/ui/world_render.rs` composes the complete cutaway and route states.
+- `src/ui/world_objects.rs` owns reusable people, machine, pipe, and building drawing.
 
 ## Deterministic water model
 
-The graph remains the source of truth for every visible water reaction:
-
 ```text
 upper_reservoir + village_generator
-    -> water_pump -> filtration_tower -> water_junction
-                                      -> village overflow (initial)
-                                      -> foundry cistern / Waterworks (activated route)
-filtration pressure -> waterworks_return_pump
-    -> partial village return supply (after activation)
+    → water_pump → filtration_tower → water_junction
+                                      ├→ village_water (initial overflow)
+                                      └→ waterworks_intake (restored route)
+
+waterworks_intake + village_generator
+    → waterworks_return_pump
+        → village_water (partial return)
 ```
 
-The initial route is represented by the enabled `junction_to_village`
-connection. Junction C carries a repairable `misconfigured` fault while the
-village is still receiving its weak accidental supply. Repair clears that
-fault and marks the component repaired without changing the route. The
-explicit activation action calls `set_water_route("waterworks")`, which
-disables the village route, enables the Waterworks route, and refreshes the
-graph. `foundry_cistern` then receives water.
+Junction C initially enables `junction_to_village`. Repair clears its
+misconfiguration but preserves that route. Activation disables the overflow
+and enables `junction_to_waterworks_intake`.
 
-Return Pump D begins `needs_repair` and disabled. Repair clears its explicit
-fault but leaves its output at zero. Activation enables it; its two-unit water
-output travels through `return_pump_to_village`, which is enough to bring the
-village component back to life as a partial supply.
+The intake consumes filtered water and emits water into
+`intake_to_return_pump`. Return Pump D also receives power through
+`generator_to_return_pump`. Only after repair and activation can its output
+travel through `return_pump_to_village`.
 
-The graph repeats deterministic propagation passes until the resource state
-settles. Rendering only checks derived component inputs/statuses. The same
-state therefore drives the village fountain, maintenance pipes, Waterworks
-intake, return line, objectives, and reactions.
+The simulation repeats propagation passes until resource state settles.
+Rendering checks component inputs and statuses to decide which exact pipe
+segments animate.
 
-## Story and proximity rules
-
-The session flags are the small narrative state machine:
+## Story projection
 
 ```text
-concern heard -> junction inspected -> junction repaired -> junction activated
-    -> consequence witnessed -> village challenge heard -> Waterworks arrived
-    -> Sella spoken to -> intake inspected -> Return Pump D repaired
-    -> Return Pump D activated
+concern heard → junction inspected → repaired → activated
+    → dry fountain witnessed → Toma challenged
+    → Sella consulted → intake inspected
+    → return pump repaired → activated
 ```
 
-Each room has a safe spawn, fixed collision rectangles, and deterministic
-arrival points for each paired exit. A target is returned only within the
-proximity radius. The visible contextual button then maps to one state action.
-Exits reject early story steps; repair and activation reject uninspected or
-wrong-room components. An open dialogue disables exploration interaction until
-the player taps its visible `CONTINUE` or `CLOSE` target. This keeps the
-player-facing path in the world rather than in a remote system diagram.
+All targets share one coordinate system. Walking into the village deck after
+the reroute records the visible consequence. Talking to Sella records arrival
+at the Waterworks without a scene transition.
 
 ## Persistence
 
-`SaveData` contains a version, `PlayerState`, and the full serializable
-`MachineWorld`. `PlayerState` stores day, current scene, position, current
-objective, story flags, selected component, and journal. `MachineWorld` stores
-component runtime state, enabled connections, `routing_changes`, restoration,
-and reaction records. Dialogue is intentionally transient: saving during a
-conversation preserves the already-earned story flags, while loading resumes
-with the dialogue panel closed. On load, derived inputs/statuses/reactions are
-refreshed and the position is clamped to the current room bounds.
-
-The migration callback accepts the prior small field-log shape and builds a new
-coherent Home Village session. Capture fixtures use the same session shape and
-seed `opening`, `before_first_repair`, `after_first_repair`, `after_first_activation`,
-`village_consequence`, `waterworks_arrival`, and
-`after_waterworks_activation` directly.
+`SaveData` stores the player, story, position, and complete machine world.
+Version 0.2 normalizes the former three-room scene identifiers into the
+connected district. A save containing the former `foundry_cistern` graph is
+rebuilt from current definitions and its completed repair/activation flags are
+replayed deterministically.
 
 ## Extension rule
 
-Add future machines as validated data and connections whenever possible. Add
-Rust simulation behavior only for reusable network rules. Keep new gameplay
-reactions in state/world data and keep rendering as an observer of the
-authoritative machine state. The Foundry remains future-facing data and is not
-a playable destination in this milestone.
+Do not add another region until the connected first-water route passes player
+testing. Future routes should be visible physical chains first and data graph
+chains second; the two representations must use the same component endpoints.

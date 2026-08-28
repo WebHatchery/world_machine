@@ -179,7 +179,7 @@ impl Game {
         ) {
             Ok(()) => {
                 self.notifications
-                    .success("The field log remembers this room and route.");
+                    .success("The field log remembers your position and route.");
                 self.refresh_save_state();
             }
             Err(error) => self.notifications.danger(format!("Save failed: {error}")),
@@ -197,7 +197,7 @@ impl Game {
             Ok(save) => {
                 self.session = GameSession::from_save(save, &self.data);
                 self.notifications
-                    .success("The machine remembers your last room and route.");
+                    .success("The machine remembers your last position and route.");
                 self.refresh_save_state();
             }
             Err(error) => self.notifications.warning(format!("Load failed: {error}")),

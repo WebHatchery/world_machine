@@ -515,7 +515,7 @@ impl MachineWorld {
         for connection in &mut self.connections {
             match connection.id.as_str() {
                 "junction_to_village" => connection.enabled = target == "village",
-                "junction_to_foundry" => connection.enabled = target == "waterworks",
+                "junction_to_waterworks_intake" => connection.enabled = target == "waterworks",
                 _ => {}
             }
         }
@@ -526,22 +526,17 @@ impl MachineWorld {
 
     #[allow(dead_code)]
     pub fn reroute_water(&mut self) -> String {
-        let send_to_foundry = self
+        let send_to_waterworks = self
             .routing_changes
             .get("water_supply")
-            .map(|target| target != "foundry")
+            .map(|target| target != "waterworks")
             .unwrap_or(true);
-        let target = if send_to_foundry {
-            "foundry"
-        } else {
-            "village"
-        };
-        let graph_target = if target == "foundry" {
+        let target = if send_to_waterworks {
             "waterworks"
         } else {
             "village"
         };
-        let _ = self.set_water_route(graph_target);
+        let _ = self.set_water_route(target);
         target.to_owned()
     }
 

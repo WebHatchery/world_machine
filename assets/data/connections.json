@@ -56,9 +56,9 @@
     "enabled": true
   },
   {
-    "id": "junction_to_foundry",
+    "id": "junction_to_waterworks_intake",
     "from": "water_junction",
-    "to": "foundry_cistern",
+    "to": "waterworks_intake",
     "resource": "water",
     "capacity": 4.0,
     "enabled": false
@@ -72,11 +72,19 @@
     "enabled": true
   },
   {
-    "id": "pump_to_return_pump",
-    "from": "water_pump",
+    "id": "intake_to_return_pump",
+    "from": "waterworks_intake",
     "to": "waterworks_return_pump",
-    "resource": "pressure",
+    "resource": "water",
     "capacity": 2.0,
+    "enabled": true
+  },
+  {
+    "id": "generator_to_return_pump",
+    "from": "village_generator",
+    "to": "waterworks_return_pump",
+    "resource": "power",
+    "capacity": 1.0,
     "enabled": true
   },
   {

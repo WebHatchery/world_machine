@@ -74,12 +74,12 @@ fn rerouting_water_persists_and_changes_the_reacted_to_area() {
     assert_eq!(world.water_route_target(), "village");
     assert!(world.component("village_water").unwrap().is_active());
 
-    assert_eq!(world.reroute_water(), "foundry");
+    assert_eq!(world.reroute_water(), "waterworks");
     world.refresh(&data.districts, &data.reactions);
 
     assert_eq!(world.water_route_target(), "waterworks");
     assert!(!world.component("village_water").unwrap().is_active());
-    assert!(world.component("foundry_cistern").unwrap().is_active());
+    assert!(world.component("waterworks_intake").unwrap().is_active());
 }
 
 #[test]
@@ -90,7 +90,7 @@ fn repairing_junction_alone_keeps_the_accidental_village_route() {
 
     assert_eq!(world.water_route_target(), "village");
     assert!(world.component("village_water").unwrap().is_active());
-    assert!(!world.component("foundry_cistern").unwrap().is_active());
+    assert!(!world.component("waterworks_intake").unwrap().is_active());
 }
 
 #[test]
@@ -108,7 +108,7 @@ fn activating_repaired_junction_restores_original_waterworks_route() {
             .input(ResourceKind::Water),
         0.0
     );
-    assert!(world.component("foundry_cistern").unwrap().is_active());
+    assert!(world.component("waterworks_intake").unwrap().is_active());
 }
 
 #[test]
@@ -127,4 +127,26 @@ fn repairing_return_pump_does_not_activate_it() {
             .output(ResourceKind::Water),
         0.0
     );
+}
+
+#[test]
+fn return_pump_receives_water_from_the_visible_intake() {
+    let (data, mut world) = world();
+    world.repair("water_junction").unwrap();
+    world.activate("water_junction").unwrap();
+    world.repair("waterworks_return_pump").unwrap();
+    world.activate("waterworks_return_pump").unwrap();
+    world.refresh(&data.districts, &data.reactions);
+
+    let intake = world.component("waterworks_intake").unwrap();
+    let return_pump = world.component("waterworks_return_pump").unwrap();
+    assert!(intake.output(ResourceKind::Water) > 0.0);
+    assert!(return_pump.input(ResourceKind::Water) > 0.0);
+    assert!(return_pump.input(ResourceKind::Power) > 0.0);
+    assert!(return_pump.output(ResourceKind::Water) > 0.0);
+    assert!(world.connections.iter().any(|connection| {
+        connection.from == "waterworks_intake"
+            && connection.to == "waterworks_return_pump"
+            && connection.resource == ResourceKind::Water
+    }));
 }

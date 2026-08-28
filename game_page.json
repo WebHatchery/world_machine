@@ -5,12 +5,12 @@
   "status": { "text": "Vertical Slice", "class": "playable" },
   "canvas_rendering": "pixelated",
   "about": [
-    "Walk the old machine, talk to villagers, and repair the route that decides who gets water.",
-    "Follow the flow from Home Village to the Waterworks, then start a partial supply home."
+    "Walk one connected hydraulic district and trace every pipe from source to settlement.",
+    "Reroute water from Home Village to the intake, then repair the visible return circuit."
   ],
   "controls": [
-    { "key": "Directional pad", "desc": "Walk through the three playable rooms" },
-    { "key": "INTERACT", "desc": "Talk, inspect nearby machinery, or enter a marked exit" },
+    { "key": "Directional pad", "desc": "Walk anywhere in the connected hydraulic cutaway" },
+    { "key": "INTERACT", "desc": "Talk or inspect nearby machinery" },
     { "key": "REPAIR", "desc": "Clear an explicit machine fault" },
     { "key": "ACTIVATE", "desc": "Start the repaired component as a separate action" },
     { "key": "SAVE / LOAD", "desc": "Persist the field log and routing changes" }

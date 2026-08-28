@@ -1,4 +1,4 @@
-//! Scene geometry, proximity targets, and collision for the compact RPG slice.
+//! Geometry, proximity targets, and collision for the connected hydraulic district.
 
 use serde::{Deserialize, Serialize};
 
@@ -8,6 +8,8 @@ const WORLD_MAX_X: f32 = 872.0;
 const WORLD_MIN_Y: f32 = 28.0;
 const WORLD_MAX_Y: f32 = 548.0;
 
+/// Older saves used three rooms. They remain deserializable, but current play
+/// normalizes them into one continuous district.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SceneId {
@@ -19,11 +21,7 @@ pub enum SceneId {
 
 impl SceneId {
     pub fn label(self) -> &'static str {
-        match self {
-            Self::HomeVillage => "HOME VILLAGE",
-            Self::MaintenanceArea => "MAINTENANCE AREA",
-            Self::Waterworks => "WATERWORKS",
-        }
+        "HYDRAULIC DISTRICT"
     }
 }
 
@@ -47,16 +45,8 @@ impl PlayerPosition {
 
 impl Default for PlayerPosition {
     fn default() -> Self {
-        Self::new(150.0, 390.0)
+        spawn(SceneId::HomeVillage)
     }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ExitId {
-    Maintenance,
-    VillageFromMaintenance,
-    Waterworks,
-    VillageFromWaterworks,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -80,7 +70,6 @@ impl NpcId {
 pub enum WorldTarget {
     Npc(NpcId),
     Machine(&'static str),
-    Exit(ExitId),
 }
 
 impl WorldTarget {
@@ -90,133 +79,71 @@ impl WorldTarget {
             Self::Npc(NpcId::Toma) => "TALK TO TOMA",
             Self::Npc(NpcId::Sella) => "TALK TO SELLA",
             Self::Machine("water_junction") => "INSPECT JUNCTION C",
-            Self::Machine("foundry_cistern") => "INSPECT INTAKE",
+            Self::Machine("waterworks_intake") => "INSPECT INTAKE",
             Self::Machine("waterworks_return_pump") => "INSPECT RETURN PUMP D",
             Self::Machine(_) => "INSPECT MACHINE",
-            Self::Exit(ExitId::Maintenance) => "ENTER MAINTENANCE",
-            Self::Exit(ExitId::VillageFromMaintenance) => "RETURN TO VILLAGE",
-            Self::Exit(ExitId::Waterworks) => "ENTER WATERWORKS",
-            Self::Exit(ExitId::VillageFromWaterworks) => "RETURN TO VILLAGE",
         }
     }
 }
 
-pub fn spawn(scene: SceneId) -> PlayerPosition {
-    match scene {
-        SceneId::HomeVillage => PlayerPosition::new(150.0, 390.0),
-        SceneId::MaintenanceArea => PlayerPosition::new(180.0, 290.0),
-        SceneId::Waterworks => PlayerPosition::new(120.0, 330.0),
-    }
+pub fn spawn(_scene: SceneId) -> PlayerPosition {
+    PlayerPosition::new(105.0, 515.0)
 }
 
-/// Returns the fixed landing point on the far side of a paired exit.
-///
-/// A generic scene spawn makes a round trip feel like a teleport to an
-/// unrelated part of the room. Keeping these points beside the exit geometry
-/// makes travel deterministic and leaves the player ready to retrace the same
-/// route.
-pub fn arrival_position(destination: SceneId, exit: ExitId) -> PlayerPosition {
-    match (destination, exit) {
-        (SceneId::MaintenanceArea, ExitId::Maintenance) => PlayerPosition::new(85.0, 280.0),
-        (SceneId::HomeVillage, ExitId::VillageFromMaintenance) => PlayerPosition::new(790.0, 250.0),
-        (SceneId::Waterworks, ExitId::Waterworks) => PlayerPosition::new(85.0, 470.0),
-        (SceneId::HomeVillage, ExitId::VillageFromWaterworks) => PlayerPosition::new(790.0, 470.0),
-        _ => spawn(destination),
-    }
-}
-
-pub fn machine_position(scene: SceneId, id: &str) -> Option<PlayerPosition> {
-    match (scene, id) {
-        (SceneId::MaintenanceArea, "water_junction") => Some(PlayerPosition::new(480.0, 280.0)),
-        (SceneId::Waterworks, "foundry_cistern") => Some(PlayerPosition::new(350.0, 220.0)),
-        (SceneId::Waterworks, "waterworks_return_pump") => Some(PlayerPosition::new(610.0, 400.0)),
+pub fn machine_position(_scene: SceneId, id: &str) -> Option<PlayerPosition> {
+    match id {
+        "water_junction" => Some(PlayerPosition::new(475.0, 245.0)),
+        "waterworks_intake" => Some(PlayerPosition::new(725.0, 205.0)),
+        "waterworks_return_pump" => Some(PlayerPosition::new(725.0, 390.0)),
         _ => None,
     }
 }
 
-pub fn npc_position(scene: SceneId, id: NpcId) -> Option<PlayerPosition> {
-    match (scene, id) {
-        (SceneId::HomeVillage, NpcId::Mira) => Some(PlayerPosition::new(290.0, 370.0)),
-        (SceneId::HomeVillage, NpcId::Toma) => Some(PlayerPosition::new(610.0, 270.0)),
-        (SceneId::Waterworks, NpcId::Sella) => Some(PlayerPosition::new(155.0, 190.0)),
-        _ => None,
-    }
-}
-
-pub fn exit_position(scene: SceneId, exit: ExitId) -> Option<PlayerPosition> {
-    match (scene, exit) {
-        (SceneId::HomeVillage, ExitId::Maintenance) => Some(PlayerPosition::new(820.0, 250.0)),
-        (SceneId::HomeVillage, ExitId::Waterworks) => Some(PlayerPosition::new(820.0, 470.0)),
-        (SceneId::MaintenanceArea, ExitId::VillageFromMaintenance) => {
-            Some(PlayerPosition::new(45.0, 280.0))
-        }
-        (SceneId::Waterworks, ExitId::VillageFromWaterworks) => {
-            Some(PlayerPosition::new(45.0, 470.0))
-        }
-        _ => None,
+pub fn npc_position(_scene: SceneId, id: NpcId) -> Option<PlayerPosition> {
+    match id {
+        NpcId::Mira => Some(PlayerPosition::new(145.0, 455.0)),
+        NpcId::Toma => Some(PlayerPosition::new(355.0, 460.0)),
+        NpcId::Sella => Some(PlayerPosition::new(645.0, 110.0)),
     }
 }
 
 pub fn nearby_target(scene: SceneId, position: PlayerPosition) -> Option<WorldTarget> {
-    let mut candidates = Vec::new();
-    match scene {
-        SceneId::HomeVillage => {
-            candidates.push((
-                WorldTarget::Npc(NpcId::Mira),
-                npc_position(scene, NpcId::Mira),
-            ));
-            candidates.push((
-                WorldTarget::Npc(NpcId::Toma),
-                npc_position(scene, NpcId::Toma),
-            ));
-            candidates.push((
-                WorldTarget::Exit(ExitId::Maintenance),
-                exit_position(scene, ExitId::Maintenance),
-            ));
-            candidates.push((
-                WorldTarget::Exit(ExitId::Waterworks),
-                exit_position(scene, ExitId::Waterworks),
-            ));
-        }
-        SceneId::MaintenanceArea => {
-            candidates.push((
-                WorldTarget::Machine("water_junction"),
-                machine_position(scene, "water_junction"),
-            ));
-            candidates.push((
-                WorldTarget::Exit(ExitId::VillageFromMaintenance),
-                exit_position(scene, ExitId::VillageFromMaintenance),
-            ));
-        }
-        SceneId::Waterworks => {
-            candidates.push((
-                WorldTarget::Npc(NpcId::Sella),
-                npc_position(scene, NpcId::Sella),
-            ));
-            candidates.push((
-                WorldTarget::Machine("foundry_cistern"),
-                machine_position(scene, "foundry_cistern"),
-            ));
-            candidates.push((
-                WorldTarget::Machine("waterworks_return_pump"),
-                machine_position(scene, "waterworks_return_pump"),
-            ));
-            candidates.push((
-                WorldTarget::Exit(ExitId::VillageFromWaterworks),
-                exit_position(scene, ExitId::VillageFromWaterworks),
-            ));
-        }
-    }
+    let candidates = [
+        (
+            WorldTarget::Npc(NpcId::Mira),
+            npc_position(scene, NpcId::Mira),
+        ),
+        (
+            WorldTarget::Npc(NpcId::Toma),
+            npc_position(scene, NpcId::Toma),
+        ),
+        (
+            WorldTarget::Npc(NpcId::Sella),
+            npc_position(scene, NpcId::Sella),
+        ),
+        (
+            WorldTarget::Machine("water_junction"),
+            machine_position(scene, "water_junction"),
+        ),
+        (
+            WorldTarget::Machine("waterworks_intake"),
+            machine_position(scene, "waterworks_intake"),
+        ),
+        (
+            WorldTarget::Machine("waterworks_return_pump"),
+            machine_position(scene, "waterworks_return_pump"),
+        ),
+    ];
     candidates
         .into_iter()
         .filter_map(|(target, point)| point.map(|point| (target, position.distance(point))))
-        .filter(|(_, distance)| *distance <= 86.0)
+        .filter(|(_, distance)| *distance <= 82.0)
         .min_by(|(_, left), (_, right)| left.total_cmp(right))
         .map(|(target, _)| target)
 }
 
 pub fn move_player(
-    scene: SceneId,
+    _scene: SceneId,
     current: PlayerPosition,
     delta: PlayerPosition,
 ) -> PlayerPosition {
@@ -224,19 +151,14 @@ pub fn move_player(
         (current.x + delta.x).clamp(WORLD_MIN_X, WORLD_MAX_X),
         (current.y + delta.y).clamp(WORLD_MIN_Y, WORLD_MAX_Y),
     );
-    next.x = resolve_axis(scene, current, next, true);
-    next.y = resolve_axis(scene, current, next, false);
+    next.x = resolve_axis(current, next, true);
+    next.y = resolve_axis(current, next, false);
     next
 }
 
-fn resolve_axis(
-    scene: SceneId,
-    current: PlayerPosition,
-    candidate: PlayerPosition,
-    x_axis: bool,
-) -> f32 {
+fn resolve_axis(current: PlayerPosition, candidate: PlayerPosition, x_axis: bool) -> f32 {
     let value = if x_axis { candidate.x } else { candidate.y };
-    for obstacle in scenery(scene) {
+    for obstacle in scenery() {
         if circle_hits_rect(candidate, *obstacle) {
             return if x_axis { current.x } else { current.y };
         }
@@ -252,28 +174,14 @@ fn circle_hits_rect(point: PlayerPosition, rect: (f32, f32, f32, f32)) -> bool {
     dx * dx + dy * dy < PLAYER_RADIUS * PLAYER_RADIUS
 }
 
-fn scenery(scene: SceneId) -> &'static [(f32, f32, f32, f32)] {
-    match scene {
-        SceneId::HomeVillage => &[
-            (70.0, 80.0, 180.0, 120.0),
-            (370.0, 70.0, 190.0, 120.0),
-            (650.0, 85.0, 150.0, 125.0),
-            (230.0, 300.0, 92.0, 72.0),
-            (520.0, 400.0, 130.0, 80.0),
-        ],
-        SceneId::MaintenanceArea => &[
-            (90.0, 80.0, 170.0, 105.0),
-            (345.0, 120.0, 270.0, 70.0),
-            (700.0, 85.0, 120.0, 90.0),
-            (690.0, 390.0, 130.0, 100.0),
-        ],
-        SceneId::Waterworks => &[
-            (80.0, 70.0, 170.0, 80.0),
-            (285.0, 90.0, 155.0, 90.0),
-            (500.0, 80.0, 240.0, 80.0),
-            (730.0, 260.0, 110.0, 160.0),
-        ],
-    }
+fn scenery() -> &'static [(f32, f32, f32, f32)] {
+    &[
+        (32.0, 48.0, 120.0, 118.0),
+        (190.0, 58.0, 90.0, 96.0),
+        (325.0, 50.0, 85.0, 112.0),
+        (42.0, 315.0, 110.0, 82.0),
+        (160.0, 330.0, 150.0, 58.0),
+    ]
 }
 
 #[cfg(test)]
