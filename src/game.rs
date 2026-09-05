@@ -3,9 +3,10 @@
 use crate::data::GameData;
 use crate::state::{migrate_save_value, GameSession, SaveData};
 use crate::ui::{self, UiAction, UiContext};
-use macroquad::audio::{load_sound_from_bytes, play_sound, stop_sound, PlaySoundParams, Sound};
+use macroquad::audio::PlaySoundParams;
 use macroquad::prelude::*;
 use macroquad_toolkit::assets::AssetManager;
+use macroquad_toolkit::audio::SoundManager;
 use macroquad_toolkit::events::EventBus;
 use macroquad_toolkit::notifications::{
     NotificationAnchor, NotificationManager, NotificationRenderConfig,
@@ -26,7 +27,7 @@ pub struct Game {
     save_exists: bool,
     save_slots: Vec<String>,
     animation_time: f32,
-    water_sound: Option<Sound>,
+    water_sound: SoundManager<()>,
     water_sound_playing: bool,
 }
 
@@ -39,6 +40,10 @@ impl Game {
         let placeholder = Image::gen_image_color(8, 8, Color::new(0.12, 0.2, 0.22, 1.0));
         assets.set_placeholder_texture_direct(Texture2D::from_image(&placeholder));
         assets.load_texture_configs(&data.texture_manifest).await;
+        let mut water_sound = SoundManager::new();
+        let _ = water_sound
+            .load_sound_bytes((), include_bytes!("../assets/audio/water_loop.ogg"))
+            .await;
         let mut game = Self {
             session: GameSession::new(&data),
             data,
@@ -48,9 +53,7 @@ impl Game {
             save_exists: false,
             save_slots: Vec::new(),
             animation_time: 0.0,
-            water_sound: load_sound_from_bytes(include_bytes!("../assets/audio/water_loop.ogg"))
-                .await
-                .ok(),
+            water_sound,
             water_sound_playing: false,
         };
         game.refresh_save_state();
@@ -228,9 +231,9 @@ impl Game {
     fn sync_audio(&mut self) {
         let flowing = self.session.village_water() > 0.0 || self.session.waterworks_water() > 0.0;
         if flowing && !self.water_sound_playing {
-            if let Some(sound) = self.water_sound.as_ref() {
-                play_sound(
-                    sound,
+            if self.water_sound.has_sound(()) {
+                self.water_sound.play_raw(
+                    (),
                     PlaySoundParams {
                         looped: true,
                         volume: 0.16,
@@ -239,9 +242,7 @@ impl Game {
                 self.water_sound_playing = true;
             }
         } else if !flowing && self.water_sound_playing {
-            if let Some(sound) = self.water_sound.as_ref() {
-                stop_sound(sound);
-            }
+            self.water_sound.stop_raw(());
             self.water_sound_playing = false;
         }
     }
