@@ -1,7 +1,6 @@
 {
   "title": "The World Machine",
   "wasm": "the_world_machine",
-  "roost_slug": "rust_world_machine",
   "status": { "text": "Vertical Slice", "class": "playable" },
   "canvas_rendering": "pixelated",
   "about": [
