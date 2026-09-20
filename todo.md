@@ -2,7 +2,9 @@
 
 ## UI_STYLE review — 2026-09-20
 
-Audit and planning only; no game changes or fresh captures were made. Read
+Audit and planning only; rechecked against `dcdd671` on master. No game changes
+or fresh captures were made. The four shared guidance files below match their
+canonical `rust_management/docs/` copies by SHA-256. Read
 `AGENTS.md`, `UI_STYLE.md`, `CODE_STANDARDS.md`, `GAME_DEVELOPMENT_GUIDE.md`,
 `README.md`, and `docs/GDD.md`; no project `PROJECT_AGENTS.md` exists. Inspected
 the UI, world rendering/geometry, session transitions, input dispatcher, capture
@@ -23,7 +25,11 @@ contextual content and input/feedback. Retain the continuous source-to-village
 circuit, distinct repair/activation steps, visible constraints and consequences,
 and discoverable help/save/recovery. The earlier prompt and eligibility tasks
 are merged into UI-03/UI-06; the remaining standards backlog is preserved below.
-There were no completed checkboxes in the incoming TODO.
+The existing UI-01–09 identifiers and standards backlog are retained; there
+were no completed checkboxes in the incoming TODO. This follow-up merges
+additional dialogue-state, dependency-discovery and capture-isolation findings
+into those tasks instead of creating parallel work items. No runtime tests or
+publish were run for this TODO-only audit.
 
 ### Verified findings — screenshots and/or code
 
@@ -108,33 +114,54 @@ There were no completed checkboxes in the incoming TODO.
   can explain what is wrong, why a button is disabled, and which route will
   change. Preserve repair/activation ordering regressions after test migration.
 
-- [ ] **UI-04 — Frame dialogue around its speaker and visible consequence.**
+- [ ] **UI-04 — Frame dialogue around its speaker and truthful current consequences.**
   **Where:** Toma/Mira/Sella conversations; `src/ui.rs::{draw_dialogue,
-  draw_game_ui, explore_hint, draw_movement_pad}`, world layout from UI-02.
+  draw_game_ui, explore_hint, draw_movement_pad}`,
+  `src/state.rs::{talk_to, sync_story}`, world layout from UI-02.
   **Observed:** the 1174×188 dialogue overlay covers the dry fountain and Toma
   in `ui_village_consequence.png`, obscuring the subject of the conversation.
   The background continues showing objective/progress and redundant conversation
   instructions; SAVE is grouped beside CONTINUE and part of the pad protrudes.
+  **Additional code finding (not live reproduced):** Sella is reachable before
+  junction activation, but her non-completion dialogue always says the restored
+  route is filling the intake. Toma tests only `witnessed_village_consequence`,
+  so revisiting him after return-pump activation still produces the dry-channel
+  accusation. Historical flags are being presented as current water state,
+  undermining the otherwise visible cause and effect.
   **Change:** reserve or reframe a dialogue area that keeps the speaker and
   relevant fountain/intake visible. Suppress inactive movement controls and
   background tutorial/action clutter while dialogue is open. Remove SAVE from
   the conversation action row; retain save access through the separate utility
   route with deliberate modal behavior. Make CONTINUE/final CLOSE the clear
   primary control without losing any dialogue lines.
+  Select state-appropriate dialogue using current intake/village flow and story
+  progress: distinguish the untouched route, dry village and partial return.
+  Retain the earlier consequence as clearly past-tense history where relevant;
+  do not block free exploration simply to avoid an out-of-order conversation.
   **Accept/verify:** capture the longest supported lines for all three NPCs at
   normal/minimum sizes. Tap through to final CLOSE and return to walking;
   background controls do not fire. Toma's dry fountain and Sella's receiving
   intake remain visually understandable while reading their dialogue.
+  Also walk directly to Sella from a new game before repairing Junction C, then
+  revisit all three NPCs after the partial return and after loading that save.
+  Dialogue must agree with the visible water and never claim an unperformed
+  repair. Add focused dialogue-state regression cases after test migration.
 
 - [ ] **UI-05 — Replace permanent diagram captions with contextual route information.**
   **Where:** opening through partial return; `src/ui/world_render.rs::{draw_districts,
   draw_network, draw_people, draw_target}`, `src/ui/world_objects.rs::{label_box,
   machine}`, story flags in `src/state.rs`. Depends on UI-02/03.
-  **Observed:** fixed 184×25 caption boxes contain 8-point source/route prose;
-  machine names use 9-point text. All branches, future return captions and the
+  **Observed:** fixed 184×25 caption boxes request 8-unit source/route prose;
+  machine names request 9-unit text. These are nominal code sizes, not measured
+  rendered sizes: toolkit centered-text fitting has a 10-unit minimum. The
+  captures still show very small labels. All branches, future return captions and the
   complete five-step progression appear at opening. In captures the village
   heading intersects the source branch and fountain text crowds the channel
   house label. The same route is described on-map and in the inspector.
+  **Additional code finding:** Return Pump D names Generator A as a dependency,
+  and `assets/data/connections.json` supplies its power, but `draw_network` draws
+  neither that generator nor its power connection. The README/GDD describe a
+  traceable circuit; the current map cannot explain this named requirement.
   **Change:** retain the full physical circuit and concise destination names
   needed for navigation, but remove caption boxes around every fact. Reveal
   explanatory route/dependency text for the nearby/selected machine or via a
@@ -143,10 +170,16 @@ There were no completed checkboxes in the incoming TODO.
   consequences. Give each current fact one home, with critical flow/dry states
   also legible through world shape/text rather than color alone. Reposition
   remaining labels after the world is enlarged.
+  In the return-pump dependency disclosure, show Generator A's current supply
+  and connection through a tap-accessible trace or inset. Keep this contextual
+  rather than adding a permanent power dashboard, and do not invent a new
+  repair interaction for the currently non-interactive generator.
   **Accept/verify:** compare opening, first activation and partial-return captures
   at normal/minimum sizes. A touch player can trace source → junction → either
   destination, discover detail without hover, and identify the dry village after
   all temporary feedback has gone. Labels do not cover pipes, people or each other.
+  A player inspecting Return Pump D can locate both its intake and power source,
+  understand which requirements are met, and dismiss the trace by touch.
 
 - [ ] **UI-06 — Teach the actual controls briefly and keep help reopenable.**
   **Where:** first movement/talk/inspection and later exploration;
@@ -219,6 +252,16 @@ There were no completed checkboxes in the incoming TODO.
   dialogue and real save/load failure recovery. Check portrait canvas behavior,
   embedded resizing, 100%/150% display scaling, notification overlap and touch
   cancellation before claiming defects or fixes in those areas.
+  **Capture limitation confirmed in code:** `GameSession::capture_fixture`
+  seeds flags/positions and invokes session methods directly; it does not walk
+  the touch route or pass repairs through `Game::apply_action`. Thus captures
+  omit the normal action toasts and can bypass discovery/gating mistakes.
+  `Game::new` also reads the existing save inventory, which the fixtures do not
+  reset: the opening screenshot's SAVED label is not proof that its displayed
+  scene was saved. Make future captures use isolated disposable persistence
+  without clearing real player saves, and explicitly exercise empty/existing
+  save states. Run the UI-04 early-Sella and post-return revisit paths separately
+  from seeded fixtures, including real dispatcher feedback.
   **Accept/verify:** record actual canvas dimensions, platform, build, scene and
   input method; run UI_STYLE §9 at 1280×720, 1024×768 and the declared minimum
   (initial target 800×450). Complete the full touch route from UI-06, including
