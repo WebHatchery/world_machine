@@ -1,8 +1,11 @@
 //! Game loop, input wiring, save slots, and capture fixtures.
 
+mod display;
+
 use crate::data::GameData;
 use crate::state::{migrate_save_value, GameSession, SaveData};
 use crate::ui::{self, UiAction, UiContext};
+use display::DisplaySettings;
 use macroquad::audio::PlaySoundParams;
 use macroquad::prelude::*;
 use macroquad_toolkit::assets::AssetManager;
@@ -29,6 +32,8 @@ pub struct Game {
     animation_time: f32,
     water_sound: SoundManager<()>,
     water_sound_playing: bool,
+    settings_open: bool,
+    display_settings: DisplaySettings,
 }
 
 impl Game {
@@ -36,6 +41,8 @@ impl Game {
         let data = GameData::load().unwrap_or_else(|error| {
             panic!("The World Machine embedded data failed to load: {error}");
         });
+        let capture_mode = macroquad_toolkit::capture::capture_requested("THE_WORLD_MACHINE");
+        let display_settings = DisplaySettings::load(&data.config.game_name, capture_mode);
         let mut assets = AssetManager::new();
         let placeholder = Image::gen_image_color(8, 8, Color::new(0.12, 0.2, 0.22, 1.0));
         assets.set_placeholder_texture_direct(Texture2D::from_image(&placeholder));
@@ -55,6 +62,8 @@ impl Game {
             animation_time: 0.0,
             water_sound,
             water_sound_playing: false,
+            settings_open: false,
+            display_settings,
         };
         game.refresh_save_state();
         game.sync_audio();
@@ -62,7 +71,14 @@ impl Game {
     }
 
     pub fn begin_capture_scene(&mut self, fixture: &str) {
-        self.session = GameSession::capture_fixture(&self.data, fixture).unwrap_or_else(|error| {
+        let scene = if fixture == "settings" {
+            self.settings_open = true;
+            "opening"
+        } else {
+            self.settings_open = false;
+            fixture
+        };
+        self.session = GameSession::capture_fixture(&self.data, scene).unwrap_or_else(|error| {
             panic!("The World Machine capture fixture {fixture:?} failed: {error}");
         });
         self.animation_time = 0.0;
@@ -70,37 +86,49 @@ impl Game {
     }
 
     pub fn update(&mut self, dt: f32) {
-        self.animation_time += dt;
+        if self.display_settings.update(dt) {
+            self.notifications
+                .info("Fullscreen preview reverted after 15 seconds.");
+        }
         let virtual_ui = VirtualUi::new(ui::LOGICAL_WIDTH, ui::LOGICAL_HEIGHT);
         let pointer = virtual_ui.mouse_position();
-        let touch = ui::movement_input(pointer, is_mouse_button_down(MouseButton::Left));
-        let keyboard = vec2(
-            (is_key_down(KeyCode::D) || is_key_down(KeyCode::Right)) as i32 as f32
-                - (is_key_down(KeyCode::A) || is_key_down(KeyCode::Left)) as i32 as f32,
-            (is_key_down(KeyCode::S) || is_key_down(KeyCode::Down)) as i32 as f32
-                - (is_key_down(KeyCode::W) || is_key_down(KeyCode::Up)) as i32 as f32,
-        );
-        let direction = (touch + keyboard).normalize_or_zero();
-        self.session.update_movement(
-            crate::world::PlayerPosition::new(direction.x, direction.y),
-            dt,
-        );
+        self.animation_time += if self.settings_open { 0.0 } else { dt };
+        if !self.settings_open {
+            let touch = ui::movement_input(pointer, is_mouse_button_down(MouseButton::Left));
+            let keyboard = vec2(
+                (is_key_down(KeyCode::D) || is_key_down(KeyCode::Right)) as i32 as f32
+                    - (is_key_down(KeyCode::A) || is_key_down(KeyCode::Left)) as i32 as f32,
+                (is_key_down(KeyCode::S) || is_key_down(KeyCode::Down)) as i32 as f32
+                    - (is_key_down(KeyCode::W) || is_key_down(KeyCode::Up)) as i32 as f32,
+            );
+            let direction = (touch + keyboard).normalize_or_zero();
+            self.session.update_movement(
+                crate::world::PlayerPosition::new(direction.x, direction.y),
+                dt,
+            );
+        }
         self.notifications.update(dt);
 
-        if is_key_pressed(KeyCode::F) {
-            self.events.push(UiAction::Interact);
-        }
-        if is_key_pressed(KeyCode::Escape) {
-            self.events.push(UiAction::CloseInspection);
-        }
-        if is_key_pressed(KeyCode::S) && !is_key_down(KeyCode::LeftShift) {
-            self.events.push(UiAction::Save);
-        }
-        if is_key_pressed(KeyCode::L) {
-            self.events.push(UiAction::Load);
-        }
-        if is_key_pressed(KeyCode::N) {
-            self.events.push(UiAction::NewGame);
+        if self.settings_open {
+            if is_key_pressed(KeyCode::Escape) {
+                self.events.push(UiAction::CloseSettings);
+            }
+        } else {
+            if is_key_pressed(KeyCode::F) {
+                self.events.push(UiAction::Interact);
+            }
+            if is_key_pressed(KeyCode::Escape) {
+                self.events.push(UiAction::CloseInspection);
+            }
+            if is_key_pressed(KeyCode::S) && !is_key_down(KeyCode::LeftShift) {
+                self.events.push(UiAction::Save);
+            }
+            if is_key_pressed(KeyCode::L) {
+                self.events.push(UiAction::Load);
+            }
+            if is_key_pressed(KeyCode::N) {
+                self.events.push(UiAction::NewGame);
+            }
         }
 
         let actions: Vec<UiAction> = self.events.drain().collect();
@@ -119,6 +147,10 @@ impl Game {
             save_slots: &self.save_slots,
             loaded_assets: self.assets.len(),
             animation_time: self.animation_time,
+            settings_open: self.settings_open,
+            fullscreen: self.display_settings.fullscreen(),
+            fullscreen_preference: self.display_settings.fullscreen_preference(),
+            display_preview_remaining: self.display_settings.preview_remaining(),
             ui: &virtual_ui,
         };
         let actions = ui::draw_game_ui(ctx);
@@ -141,6 +173,35 @@ impl Game {
 
     fn apply_action(&mut self, action: UiAction) {
         let result = match action {
+            UiAction::OpenSettings => {
+                self.settings_open = true;
+                return;
+            }
+            UiAction::CloseSettings => {
+                self.display_settings.revert_preview();
+                self.settings_open = false;
+                return;
+            }
+            UiAction::ToggleFullscreen => {
+                self.display_settings.begin_preview();
+                return;
+            }
+            UiAction::KeepDisplay => {
+                if !self.display_settings.is_previewing() {
+                    return;
+                }
+                match self.display_settings.keep_preview() {
+                    Ok(()) => self.notifications.success("Fullscreen preference saved."),
+                    Err(error) => self
+                        .notifications
+                        .danger(format!("Settings could not be saved: {error}")),
+                }
+                return;
+            }
+            UiAction::RevertDisplay => {
+                self.display_settings.revert_preview();
+                return;
+            }
             UiAction::NewGame => {
                 self.session = GameSession::new(&self.data);
                 self.notifications

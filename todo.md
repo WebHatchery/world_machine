@@ -284,4 +284,6 @@ publish were run for this TODO-only audit.
 
 ## Settings and display
 
-- [ ] Add a player-accessible Settings option with a persisted Fullscreen toggle.
+- [x] Add player-accessible Settings with a persisted Fullscreen toggle and timed Keep/Revert preview.
+- [ ] Verify browser gesture entry, Keep, Revert, timeout recovery, saved
+  preference after reload, and native startup preference.
