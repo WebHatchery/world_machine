@@ -281,3 +281,7 @@ publish were run for this TODO-only audit.
 - [ ] Handle discarded errors from water audio decoding in `src/game.rs` and graph restoration in `GameSession::normalize_connected_slice`. Log optional audio failures with the asset name; propagate or explicitly recover failed repair/activation operations instead of silently accepting partially restored saves (§6).
 - [ ] Separate the `S` movement binding from the save shortcut in `src/game.rs::update`, and gate keyboard actions consistently with dialogue-modal controls so `N`/`L` cannot restart/load behind an open conversation. Document any changed shortcuts alongside their visible controls and add dispatcher regressions after test migration (§5.1, §7.5, §11).
 - [ ] Replace the tuple returned by `src/machine.rs::evaluate_component` with a named evaluation result containing status and outputs; update simulation callers without changing deterministic propagation (§4.4).
+
+## Settings and display
+
+- [ ] Add a player-accessible Settings option with a persisted Fullscreen toggle.
