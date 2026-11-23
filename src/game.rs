@@ -37,6 +37,10 @@ pub struct Game {
 }
 
 impl Game {
+    pub fn analytics_playing(&self) -> bool {
+        !self.settings_open
+    }
+
     pub async fn new() -> Self {
         let data = GameData::load().unwrap_or_else(|error| {
             panic!("The World Machine embedded data failed to load: {error}");

@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "endpoint": "https://webhatchery.au/game_analytics/api/v1/events",
+  "game": "world_machine",
+  "write_key": "hs-dd02fbcbd1dcd253bb27a727463a174e813a861cff1b4666"
+}
