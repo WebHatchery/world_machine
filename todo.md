@@ -13,13 +13,12 @@ local builds and agent-driven input; investigation items are not confirmed bugs.
   button/pointer handling so a drag-off cancels, one release produces one action, and
   dialogue/inspection/settings never forward clicks to the world.
 
-- [ ] **P1 — Reflow world, inspection, and dialogue at smaller sizes.** Fit the cutaway to the
-  usable map area, keep machine identity/fault/cost/action together, and wrap speaker/consequence
-  text with visible Continue/Back. Share geometry between drawing, proximity, and picking.
+- [ ] **P1 — Review world, inspection, and dialogue at 1920x1080.** Keep machine
+  identity/fault/cost/action together and speaker/consequence text legible with visible
+  Continue/Back. Share geometry between drawing, proximity, and picking.
 
-- [ ] **P1 — Validate graph/content relationships.** Extend `src/data.rs::GameData::validate` for
-  duplicate district/connection/reaction IDs, missing dependencies and milestone references, valid
-  conditions, capacities, requirements, and outputs before graph evaluation.
+- [ ] **P1 — Validate graph resource ranges.** Extend `src/data.rs::GameData::validate` to reject
+  invalid capacities, requirements, and outputs before graph evaluation.
 
 - [ ] **P1 — Report restoration and audio errors.** Handle failed repairs/activation during
   `GameSession::normalize_connected_slice` explicitly, and preserve water-audio decode diagnostics
