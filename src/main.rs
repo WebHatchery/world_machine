@@ -16,8 +16,8 @@ fn window_conf() -> Conf {
     capture::capture_window_conf(
         "THE_WORLD_MACHINE",
         "The World Machine",
-        ui::LOGICAL_WIDTH as i32,
-        ui::LOGICAL_HEIGHT as i32,
+        1920,
+        1080,
     )
 }
 
