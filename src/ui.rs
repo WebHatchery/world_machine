@@ -1,6 +1,5 @@
 //! HUD, dialogue, machine inspection, and touch controls for the RPG slice.
 
-mod settings;
 mod world_objects;
 mod world_render;
 
@@ -24,11 +23,7 @@ pub enum UiAction {
     Save,
     Load,
     DeleteSave,
-    OpenSettings,
-    CloseSettings,
-    ToggleFullscreen,
-    KeepDisplay,
-    RevertDisplay,
+    OpenMenu,
     Interact,
     ContinueDialogue,
     CloseInspection,
@@ -42,10 +37,6 @@ pub struct UiContext<'a> {
     pub(super) save_slots: &'a [String],
     pub(super) loaded_assets: usize,
     pub(super) animation_time: f32,
-    pub(super) settings_open: bool,
-    pub(super) fullscreen: bool,
-    pub(super) fullscreen_preference: bool,
-    pub(super) display_preview_remaining: Option<f32>,
     pub(super) ui: &'a VirtualUi,
 }
 
@@ -92,25 +83,21 @@ pub fn draw_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
     let mouse = ctx.ui.mouse_position();
     let dialogue_open = ctx.session.dialogue.is_some();
     draw_header(ctx.session);
-    if settings::draw_open_button(background_pointer(
-        mouse,
-        dialogue_open || ctx.settings_open,
-    )) {
-        actions.push(UiAction::OpenSettings);
+    if button(
+        Rect::new(752.0, 24.0, 122.0, 46.0),
+        "MENU",
+        true,
+        ButtonTone::Secondary,
+        background_pointer(mouse, dialogue_open),
+    ) {
+        actions.push(UiAction::OpenMenu);
     }
     world_render::draw_world(&ctx);
-    let blocked_mouse = background_pointer(mouse, dialogue_open || ctx.settings_open);
+    let blocked_mouse = background_pointer(mouse, dialogue_open);
     draw_hud(&ctx, blocked_mouse, &mut actions);
     draw_movement_pad(blocked_mouse);
     if dialogue_open {
-        draw_dialogue(
-            &ctx,
-            background_pointer(mouse, ctx.settings_open),
-            &mut actions,
-        );
-    }
-    if ctx.settings_open {
-        actions.extend(settings::draw_overlay(&ctx, mouse));
+        draw_dialogue(&ctx, mouse, &mut actions);
     }
     actions
 }

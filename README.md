@@ -28,7 +28,7 @@ and reactions all observe the same resource state.
 - `src/ui.rs`, `src/ui/world_render.rs`, and `src/ui/world_objects.rs` render the
   cutaway, HUD, controls, people, machines, and animated routes.
 - `assets/data/` contains the typed machine graph and data-driven reactions.
-- `scripts/capture_ui.ps1` captures the Settings panel and seven named story fixtures.
+- `scripts/capture_ui.ps1` captures the shared Settings page and seven named story fixtures.
 
 ## Controls
 
@@ -36,9 +36,8 @@ Hold the visible directional pad to walk anywhere in the connected district.
 Approach a person or machine and tap the visible `INTERACT` button. Machine
 panels expose `INSPECT`, `REPAIR`, and `ACTIVATE` as distinct actions.
 Dialogue uses `CONTINUE`. Save/load controls remain in the field-notes panel.
-Open `SETTINGS` in the top bar to change the display; fullscreen changes have a
-15-second Keep/Revert preview. In browsers, tap `ENTER FULLSCREEN` to apply a
-saved fullscreen preference after launch. Keyboard shortcuts supplement the
+Open `MENU` in the top bar (or press Escape) for the shared menu: Resume,
+Settings (volume, ambience, fullscreen) and Exit Game. Keyboard shortcuts supplement the
 visible touch controls but are not required.
 
 ## Verification
